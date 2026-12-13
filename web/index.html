@@ -1,0 +1,2847 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = savedScheme ?? "dark";    } catch (_) {}
+  </script>
+  <title>Retweaks — Native Android System Tuner &amp; Standalone ADB Engine</title>
+  <meta name="description" content="Pure native Java &amp; 60fps Canvas system tuner for Android 10–16 with built-in SPAKE2+ Wireless ADB pairing, 5 Quick Settings tiles, ART compiler, dynamic resolution scaler, and offline APK extractor. Crafted by M. Revi Ramadhan.">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ===== HELLO DESIGN SYSTEM + DECOR TOKENS (mrevi-main canonical) ===== */
+    :root {
+      --hello-out: cubic-bezier(.16, 1, .3, 1);
+      --hello-out2: cubic-bezier(.25, 1, .5, 1);
+
+      --bg-light: #f3f1ec;
+      --fg-light: #0c0c0d;
+      --muted-fg-light: #5f5d58;
+      --subtle-light: #8f8c86;
+      --border-light: rgba(0, 0, 0, 0.10);
+      --input-light: rgba(0, 0, 0, 0.28);
+      --soft-light: rgba(0, 0, 0, 0.05);
+      --ok-light: #2e9d62;
+      --err-light: #b93a3a;
+      --info-light: #4b5fe0;
+      --scroll-track-light: #e9e6df;
+      --scroll-thumb-light: #76736c;
+
+      --bg-dark: #0c0c0d;
+      --fg-dark: #f3f1ec;
+      --muted-fg-dark: #a19f98;
+      --subtle-dark: #77756f;
+      --border-dark: rgba(255, 255, 255, 0.10);
+      --input-dark: rgba(255, 255, 255, 0.26);
+      --soft-dark: rgba(255, 255, 255, 0.05);
+      --ok-dark: #7ad9a3;
+      --err-dark: #ff7a7a;
+      --info-dark: #8fa2ff;
+      --scroll-track-dark: #131315;
+      --scroll-thumb-dark: #85827b;
+
+      --accent-brand: #f46c38;
+
+      --background: var(--bg-light);
+      --foreground: var(--fg-light);
+      --muted-foreground: var(--muted-fg-light);
+      --subtle: var(--subtle-light);
+      --border: var(--border-light);
+      --input: var(--input-light);
+      --muted: var(--soft-light);
+      --ok: var(--ok-light);
+      --destructive: var(--err-light);
+      --info: var(--info-light);
+      --scroll-track: var(--scroll-track-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+      --decor-filter: invert(1) contrast(1.08);
+      --decor-opacity: 0.72;
+
+      color-scheme: light dark;
+      caret-color: var(--foreground);
+      accent-color: var(--foreground);
+      scrollbar-width: thin;
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: var(--bg-dark);
+        --foreground: var(--fg-dark);
+        --muted-foreground: var(--muted-fg-dark);
+        --subtle: var(--subtle-dark);
+        --border: var(--border-dark);
+        --input: var(--input-dark);
+        --muted: var(--soft-dark);
+        --ok: var(--ok-dark);
+        --destructive: var(--err-dark);
+        --info: var(--info-dark);
+        --scroll-track: var(--scroll-track-dark);
+        --scroll-thumb: var(--scroll-thumb-dark);
+        --decor-filter: none;
+        --decor-opacity: 0.84;
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+      --background: var(--bg-dark);
+      --foreground: var(--fg-dark);
+      --muted-foreground: var(--muted-fg-dark);
+      --subtle: var(--subtle-dark);
+      --border: var(--border-dark);
+      --input: var(--input-dark);
+      --muted: var(--soft-dark);
+      --ok: var(--ok-dark);
+      --destructive: var(--err-dark);
+      --info: var(--info-dark);
+      --scroll-track: var(--scroll-track-dark);
+      --scroll-thumb: var(--scroll-thumb-dark);
+      --decor-filter: none;
+      --decor-opacity: 0.84;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+      --background: var(--bg-light);
+      --foreground: var(--fg-light);
+      --muted-foreground: var(--muted-fg-light);
+      --subtle: var(--subtle-light);
+      --border: var(--border-light);
+      --input: var(--input-light);
+      --muted: var(--soft-light);
+      --ok: var(--ok-light);
+      --destructive: var(--err-light);
+      --info: var(--info-light);
+      --scroll-track: var(--scroll-track-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+      --decor-filter: invert(1) contrast(1.08);
+      --decor-opacity: 0.72;
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --background: light-dark(var(--bg-light), var(--bg-dark));
+        --foreground: light-dark(var(--fg-light), var(--fg-dark));
+        --muted-foreground: light-dark(var(--muted-fg-light), var(--muted-fg-dark));
+        --subtle: light-dark(var(--subtle-light), var(--subtle-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --input: light-dark(var(--input-light), var(--input-dark));
+        --muted: light-dark(var(--soft-light), var(--soft-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --destructive: light-dark(var(--err-light), var(--err-dark));
+        --info: light-dark(var(--info-light), var(--info-dark));
+        --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+        --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+      }
+    }
+
+    @supports not (scrollbar-color: auto) {
+      :root { scrollbar-width: auto; }
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-track { background: var(--scroll-track); }
+      ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 99px; }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter Tight', system-ui, -apple-system, sans-serif;
+      background-color: var(--background);
+      color: var(--foreground);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color .5s ease, color .5s ease;
+      overflow-x: hidden;
+    }
+    ::selection { background: var(--foreground); color: var(--background); }
+    :where(a, button, [role="button"], [role="tab"], [role="switch"], input, summary, [tabindex]):focus-visible {
+      outline: 2px solid var(--foreground);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: fixed; top: -100%; left: 1rem; z-index: 200; padding: 10px 18px;
+      border-radius: 999px; background: var(--accent-brand); color: #f3f1ec;
+      font-size: 13px; font-weight: 500; text-decoration: none;
+    }
+    .skip-link:focus, .skip-link:focus-visible { top: 1rem; }
+
+    /* Typography */
+    .cap { font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--subtle); }
+    .serif { font-family: 'Instrument Serif', ui-serif, Georgia, serif; font-weight: 400; letter-spacing: -.02em; }
+    .serif em, em.fade { font-style: italic; opacity: .5; }
+
+    /* Stipple pointillist dissolve on Display Headings (exact mrevi-main mask) */
+    h1.serif.stipple-head, h2.serif.stipple-head, .stipple-text {
+      --dot: max(3px, .034em);
+      --dir: to right;
+      --from: 42%;
+      --min: .18;
+      width: fit-content;
+      max-width: 100%;
+      padding-bottom: .14em;
+      margin-bottom: -.14em;
+      padding-inline-end: .08em;
+      margin-inline-end: -.08em;
+      -webkit-mask-image:
+        linear-gradient(var(--dir), #000 0%, #000 var(--from), transparent calc(var(--from) + 18%)),
+        radial-gradient(circle closest-side, #000 60%, transparent 94%),
+        linear-gradient(var(--dir), #000 calc(var(--from) - 10%), rgba(0,0,0,var(--min)) 100%);
+      mask-image:
+        linear-gradient(var(--dir), #000 0%, #000 var(--from), transparent calc(var(--from) + 18%)),
+        radial-gradient(circle closest-side, #000 60%, transparent 94%),
+        linear-gradient(var(--dir), #000 calc(var(--from) - 10%), rgba(0,0,0,var(--min)) 100%);
+      -webkit-mask-size: 100% 100%, var(--dot) var(--dot), 100% 100%;
+      mask-size: 100% 100%, var(--dot) var(--dot), 100% 100%;
+      -webkit-mask-composite: source-over, source-in, source-over;
+      mask-composite: add, intersect, add;
+    }
+    h2.serif.stipple-head {
+      --dot: max(2.6px, .065em);
+      --dir: to bottom;
+      --from: 46%;
+      --min: .24;
+    }
+
+    /* Blur-in Scroll Reveal (.rv -> .rv.in) */
+    .rv {
+      opacity: 0;
+      filter: blur(10px);
+      transform: translate3d(0, 14px, 0);
+      transition: opacity .9s var(--hello-out), filter .9s var(--hello-out), transform .9s var(--hello-out);
+      transition-delay: calc(var(--d, 0) * 90ms);
+    }
+    .rv.in { opacity: 1; filter: none; transform: none; }
+
+    /* ===== FLOATING BLURRED PILL NAVBAR (mrevi-main SiteHeader) ===== */
+    .site-header {
+      position: fixed; inset-inline: 0; top: 16px; z-index: 90;
+      margin-inline: auto; width: min(100% - 24px, 980px);
+      transition: transform 600ms var(--hello-out);
+    }
+    .site-header.hidden-nav {
+      transform: translateY(-150%);
+      transition-timing-function: var(--hello-out2);
+    }
+    .nav-pill {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-radius: 9999px; border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--background) 78%, transparent);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      padding: 8px 8px 8px 26px;
+    }
+    .nav-brand {
+      font-size: 26px; line-height: 1; color: var(--foreground); text-decoration: none; flex-shrink: 0;
+    }
+    .nav-links {
+      position: relative; display: flex; align-items: center; gap: 2px;
+    }
+    .nav-links .hl {
+      position: absolute; top: 0; bottom: 0; left: 0; border-radius: 9999px;
+      background: var(--muted); pointer-events: none; opacity: 0;
+      transition: transform 550ms var(--hello-out), width 550ms var(--hello-out), opacity 350ms var(--hello-out);
+    }
+    .nav-links a {
+      position: relative; z-index: 1;
+      display: inline-flex; align-items: center; min-height: 36px;
+      padding: 6px 14px; border-radius: 9999px;
+      font-size: 13px; color: var(--subtle); text-decoration: none;
+      transition: color 350ms var(--hello-out);
+    }
+    .nav-links a:hover, .nav-links a[aria-current="page"] {
+      color: var(--foreground);
+    }
+    .nav-links a[aria-current="page"] { font-weight: 500; }
+    @media (max-width: 780px) {
+      .nav-links { display: none; }
+      .nav-pill { padding-left: 20px; }
+    }
+    .nav-right { display: flex; align-items: center; gap: 4px; }
+    .nav-chip-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; padding: 0 11px; border-radius: 9999px;
+      background: transparent; border: 0; cursor: pointer;
+      font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--subtle);
+      transition: background-color 350ms var(--hello-out), color 350ms var(--hello-out);
+    }
+    .nav-chip-btn:hover { background: var(--muted); color: var(--foreground); }
+
+    /* Theme label branching synced to color-scheme */
+    .theme-lbl-dark { display: inline; }
+    .theme-lbl-light { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-lbl-dark { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-lbl-light { display: inline; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-lbl-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-lbl-light { display: inline; }
+
+    /* ===== BUTTONS WITH BLUR-ROLL HOVER & TOOLTIPS ===== */
+    .btn {
+      position: relative; overflow: hidden;
+      font: inherit; font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase;
+      cursor: pointer; padding: 13px 26px; min-height: 44px;
+      border-radius: 999px; border: 1px solid var(--input);
+      background: transparent; color: var(--foreground);
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      text-decoration: none; user-select: none;
+      transition: background-color .4s var(--hello-out), color .4s var(--hello-out), border-color .4s var(--hello-out), transform .4s var(--hello-out);
+    }
+    .btn:hover { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+    .btn.primary:hover { background: transparent; color: var(--foreground); }
+    .btn.ghost { border-color: transparent; }
+    .btn.ghost:hover { background: var(--muted); color: var(--foreground); border-color: transparent; }
+    .btn.sm { min-height: 36px; padding: 8px 16px; font-size: 11px; }
+    .btn.lg { min-height: 52px; padding: 16px 34px; font-size: 12.5px; }
+    .btn-l, .btn-l2 {
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: opacity .45s var(--hello-out), filter .45s var(--hello-out), transform .45s var(--hello-out);
+    }
+    .btn-l2 {
+      position: absolute; opacity: 0; filter: blur(8px); transform: translate3d(0, 60%, 0);
+    }
+    @media (hover: hover) {
+      [data-roll]:hover .btn-l  { opacity: 0; filter: blur(8px); transform: translate3d(0, -60%, 0); }
+      [data-roll]:hover .btn-l2 { opacity: 1; filter: blur(0);   transform: none; }
+    }
+    .tlink {
+      color: var(--foreground); text-decoration: none; font-size: 13.5px;
+      background-image: linear-gradient(currentColor, currentColor);
+      background-size: 100% 1px; background-position: 0 100%; background-repeat: no-repeat;
+      padding: 2px 0; transition: background-size .5s var(--hello-out);
+    }
+    .tlink:hover { background-size: 0 1px; background-position: 100% 100%; }
+
+    [data-tip] { position: relative; }
+    [data-tip]::after {
+      content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 12px);
+      white-space: nowrap; pointer-events: none; z-index: 40;
+      font-size: 11.5px; letter-spacing: .04em; text-transform: none;
+      color: var(--background); background: var(--foreground); padding: 6px 12px; border-radius: 8px;
+      opacity: 0; filter: blur(8px); transform: translate(-50%, 6px);
+      transition: opacity .4s var(--hello-out), filter .4s var(--hello-out), transform .4s var(--hello-out);
+    }
+    [data-tip]:hover::after, [data-tip]:focus-visible::after {
+      opacity: 1; filter: none; transform: translate(-50%, 0);
+    }
+
+    /* ===== MAIN CONTAINER ===== */
+    .page-wrap {
+      max-width: 980px; margin: 0 auto;
+      padding: clamp(96px, 12vw, 132px) clamp(20px, 5vw, 56px) 0;
+    }
+
+    /* ===== CLASSICAL DECOR & HERO (exact mrevi-main layout) ===== */
+    .decor {
+      max-width: none; height: auto;
+      pointer-events: none; user-select: none; -webkit-user-drag: none;
+      filter: var(--decor-filter);
+      opacity: var(--decor-o, var(--decor-opacity));
+    }
+    .decor-soft { opacity: .36; }
+    .stipple {
+      position: absolute; inset: 0; pointer-events: none; color: var(--subtle); opacity: .44;
+      background-image: radial-gradient(circle, currentColor .75px, transparent 1.25px);
+      background-size: 8px 8px;
+      -webkit-mask-image: radial-gradient(ellipse 72% 64% at 50% 56%, #000 0%, transparent 80%);
+      mask-image: radial-gradient(ellipse 72% 64% at 50% 56%, #000 0%, transparent 80%);
+    }
+    .meander {
+      display: inline-block; height: 10px; width: 56px; background: currentColor; opacity: .6;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M0 9.5h16M.5 9.5V.5h12v6h-8v-3h4' fill='none' stroke='%23000' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x center / 16px 10px;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M0 9.5h16M.5 9.5V.5h12v6h-8v-3h4' fill='none' stroke='%23000' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x center / 16px 10px;
+    }
+
+    .hero-sec {
+      position: relative; isolation: isolate; overflow: visible;
+      padding: 12px 0 56px;
+    }
+    .creation-bg {
+      position: absolute; z-index: -1; right: -4%; top: 32px;
+      width: min(650px, 74%);
+      pointer-events: none;
+      -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, #000 16%, #000 82%, transparent 100%);
+      mask-image:
+        linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, #000 16%, #000 82%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
+    }
+    .creation {
+      position: relative; width: 100%; aspect-ratio: 1 / .58;
+    }
+    .creation .c-left  { position: absolute; left: 0;     top: 0;     width: 48.5%; }
+    .creation .c-right { position: absolute; left: 51.5%; top: 42.5%; width: 48.5%; }
+    .creation .c-cloud { position: absolute; right: -2%;  top: -5%;   width: 44%; filter: var(--decor-filter) blur(1.4px); opacity: .42; }
+    .creation .c-canvas { position: absolute; inset: -6% -4%; width: 108%; height: 112%; pointer-events: none; }
+    @media (max-width: 760px) {
+      .creation-bg { top: 18%; right: -6%; width: 104%; opacity: .38; }
+    }
+
+    
+
+    .hero-title {
+      font-size: clamp(56px, 11vw, 128px);
+      line-height: .94;
+      margin-top: 8px;
+    }
+    .hero-bio {
+      margin-top: 24px;
+      max-width: 50ch;
+      font-size: 16px;
+      line-height: 1.62;
+      color: var(--muted-foreground);
+    }
+    .hero-cta-row {
+      margin-top: 28px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    }
+
+    /* 3 Stat Tiles with Halftone Corners (mrevi-main StatTile) */
+    .stat-grid {
+      margin-top: 40px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+    }
+    @media (max-width: 660px) { .stat-grid { grid-template-columns: 1fr; } }
+    .stat-tile {
+      position: relative; isolation: isolate; overflow: hidden;
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 20px 22px;
+      background: color-mix(in srgb, var(--background) 74%, transparent);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      transition: border-color .4s var(--hello-out), transform .4s var(--hello-out);
+    }
+    .stat-tile:hover { border-color: var(--input); transform: translateY(-2px); }
+    .stat-tile:nth-child(odd)::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      color: var(--subtle); opacity: .46;
+      background-image: radial-gradient(circle, currentColor .75px, transparent 1.25px);
+      background-size: 7px 7px;
+      -webkit-mask-image: radial-gradient(circle at 100% 0, #000 0%, transparent 60%);
+      mask-image: radial-gradient(circle at 100% 0, #000 0%, transparent 60%);
+    }
+    .stat-tile:nth-child(3)::before {
+      -webkit-mask-image: radial-gradient(circle at 0 100%, #000 0%, transparent 70%);
+      mask-image: radial-gradient(circle at 0 100%, #000 0%, transparent 70%);
+      opacity: .36;
+    }
+    .stat-num { font-size: clamp(36px, 4.5vw, 48px); line-height: 1; font-variant-numeric: tabular-nums; }
+    .stat-lbl { margin-top: 6px; font-size: 13px; color: var(--muted-foreground); }
+
+    .creation-caption {
+      margin-top: 50px;
+      display: flex; align-items: center; justify-content: center; gap: 16px;
+      color: var(--subtle);
+    }
+    .creation-caption span.serif { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; }
+
+    /* ===== EDITORIAL TWO-COLUMN SECTIONS WITH STICKY ROMAN NICHES & HALFTONE WASH ===== */
+    section.ed-sec {
+      position: relative; isolation: isolate;
+      scroll-margin-top: 6rem;
+      display: grid; grid-template-columns: 150px minmax(0, 1fr);
+      gap: 20px 40px; padding: 52px 0;
+      border-top: 1px solid transparent;
+    }
+    @media (max-width: 760px) {
+      section.ed-sec { grid-template-columns: 1fr; padding: 40px 0; }
+    }
+    section.ed-sec::before {
+      content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; pointer-events: none;
+      background: linear-gradient(to right, var(--border) 0%, var(--border) 48%, transparent 100%);
+    }
+    section.ed-sec:nth-of-type(even)::before {
+      top: -3px; height: 6px; background: none; color: var(--input);
+      background-image: radial-gradient(circle, currentColor .8px, transparent 1.3px);
+      background-size: 6px 6px; background-repeat: repeat-x;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%);
+    }
+    section.ed-sec::after {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      color: var(--subtle); opacity: .26;
+      background-image: radial-gradient(circle, currentColor .8px, transparent 1.4px);
+      background-size: 7px 7px;
+      -webkit-mask-image: radial-gradient(ellipse 38% 88% at 100% 0, #000 0%, transparent 100%);
+      mask-image: radial-gradient(ellipse 38% 88% at 100% 0, #000 0%, transparent 100%);
+    }
+    section.ed-sec:nth-of-type(even)::after {
+      -webkit-mask-image: radial-gradient(ellipse 34% 78% at 0 100%, #000 0%, transparent 100%);
+      mask-image: radial-gradient(ellipse 34% 78% at 0 100%, #000 0%, transparent 100%);
+    }
+    .sec-rail { position: sticky; top: 96px; align-self: start; }
+    @media (max-width: 760px) { .sec-rail { position: static; } .rail-ornament { display: none !important; } }
+
+    .niche {
+      position: relative; overflow: hidden; width: 112px; aspect-ratio: 3 / 4;
+      margin-top: 24px;
+      border: 1px solid var(--border); border-radius: 999px 999px 0 0;
+      background: linear-gradient(to bottom, transparent 45%, var(--muted));
+      outline: 1px dotted var(--subtle); outline-offset: 6px;
+    }
+    .niche .niche-art {
+      position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%);
+      width: 86%; max-height: 90%; object-fit: contain;
+    }
+    .flourish-art {
+      margin-top: 22px; width: 144px; height: auto; display: block;
+    }
+
+    .sec-body { min-width: 0; display: grid; gap: 24px; }
+    .sec-title { font-size: clamp(36px, 5vw, 54px); line-height: 1.04; }
+    .sec-lead { font-size: 15px; color: var(--muted-foreground); max-width: 60ch; line-height: 1.6; }
+
+    /* =========================================================================
+       1:1 PIXEL-FAITHFUL RETWEAKS ANDROID SIMULATOR (MainActivity + PopupActivity + QS + Pairing)
+       ========================================================================= */
+    .sim-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 14px;
+      border: 1px solid var(--border); border-radius: 18px;
+      background: color-mix(in srgb, var(--background) 80%, transparent);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    }
+    .sim-mode-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sim-pill {
+      font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
+      padding: 7px 14px; min-height: 34px; border-radius: 999px;
+      border: 1px solid var(--input); background: transparent; color: var(--foreground);
+      cursor: pointer; transition: background-color .35s var(--hello-out), color .35s var(--hello-out), border-color .35s var(--hello-out);
+    }
+    .sim-pill[aria-pressed="true"] {
+      background: var(--foreground); color: var(--background); border-color: var(--foreground);
+    }
+
+    .sim-stage {
+      display: grid; grid-template-columns: minmax(310px, 392px) minmax(0, 1fr);
+      gap: 26px; align-items: start;
+    }
+    @media (max-width: 860px) { .sim-stage { grid-template-columns: 1fr; } }
+
+    /* Android Device Bezel & Independent Theme Tokens (--p-*) */
+    .android-device {
+      --p-bg: #0c0c0d;
+      --p-fg: #f3f1ec;
+      --p-muted: #77756f;
+      --p-line: rgba(255, 255, 255, 0.10);
+      --p-line2: rgba(255, 255, 255, 0.26);
+      --p-soft: rgba(255, 255, 255, 0.05);
+      --p-ok: #7ad9a3;
+      --p-err: #ff7a7a;
+      --p-info: #8fa2ff;
+      --p-art-filter: none;
+
+      position: relative;
+      width: 100%; max-width: 392px; margin-inline: auto;
+      height: 760px;
+      border-radius: 38px;
+      border: 1.5px solid var(--input);
+      background: var(--p-bg);
+      color: var(--p-fg);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.55);
+      transition: background-color .36s var(--hello-out), color .36s var(--hello-out);
+      user-select: none;
+    }
+    .android-device[data-ptheme="light"] {
+      --p-bg: #f3f1ec;
+      --p-fg: #0c0c0d;
+      --p-muted: #8f8c86;
+      --p-line: rgba(0, 0, 0, 0.10);
+      --p-line2: rgba(0, 0, 0, 0.28);
+      --p-soft: rgba(0, 0, 0, 0.05);
+      --p-ok: #2e9d62;
+      --p-err: #d94a4a;
+      --p-info: #4b5fe0;
+      --p-art-filter: invert(1) contrast(1.08);
+    }
+
+    /* Phone Status Bar (with solid statusBarGuard matching MainActivity.java!) */
+    .p-statusbar {
+      position: relative; z-index: 25;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 22px 8px;
+      background: var(--p-bg);
+      font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
+      color: var(--p-fg);
+      transition: background-color .36s var(--hello-out);
+    }
+    .p-punch {
+      position: absolute; left: 50%; top: 11px; transform: translateX(-50%);
+      width: 11px; height: 11px; border-radius: 50%;
+      background: #050506; border: 1px solid rgba(255,255,255,.12);
+    }
+    .p-sb-icons { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .p-bat-pill {
+      padding: 1px 6px; border-radius: 99px;
+      background: var(--p-fg); color: var(--p-bg);
+      font-size: 10px; font-weight: 600;
+    }
+
+    /* Simulated Android 16 Heads-Up Pairing Notification (PairingService.java) */
+    .p-heads-up {
+      position: absolute; top: 40px; left: 12px; right: 12px; z-index: 50;
+      border-radius: 20px; border: 1px solid var(--p-line2);
+      background: color-mix(in srgb, var(--p-bg) 86%, transparent);
+      -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+      padding: 13px 14px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.45);
+      opacity: 0; filter: blur(10px); transform: translate3d(0, -24px, 0) scale(.96);
+      pointer-events: none;
+      transition: opacity .42s var(--hello-out), filter .42s var(--hello-out), transform .42s var(--hello-out);
+    }
+    .p-heads-up.open {
+      opacity: 1; filter: none; transform: none; pointer-events: auto;
+    }
+    .p-hu-head { display: flex; justify-content: space-between; align-items: center; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--p-muted); }
+    .p-hu-title { font-size: 13px; font-weight: 500; margin-top: 4px; color: var(--p-fg); }
+    .p-hu-sub { font-size: 11.5px; color: var(--p-muted); margin-top: 2px; }
+    .p-hu-reply {
+      margin-top: 10px; display: flex; gap: 6px; align-items: center;
+    }
+    .p-hu-input {
+      flex: 1; min-width: 0; font: inherit; font-family: ui-monospace, monospace;
+      font-size: 13px; letter-spacing: .18em;
+      padding: 7px 11px; border-radius: 999px;
+      border: 1px solid var(--p-line2); background: var(--p-soft); color: var(--p-fg);
+      outline: none;
+    }
+
+    /* Android Quick Settings Background Layer (visible when Popup Mode is selected!) */
+    .p-qs-layer {
+      position: absolute; inset: 38px 0 0 0; z-index: 5;
+      padding: 14px 18px 24px;
+      background: #101013; color: #f3f1ec;
+      display: none; flex-direction: column; gap: 14px;
+    }
+    .android-device[data-pmode="popup"] .p-qs-layer { display: flex; }
+    .qs-clock-row { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 2px; }
+    .qs-tiles-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .qs-tile {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 13px; border-radius: 20px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.07); color: #f3f1ec;
+      cursor: pointer; text-align: left; font: inherit;
+      transition: background-color .3s var(--hello-out), transform .25s var(--hello-out);
+    }
+    .qs-tile:active { transform: scale(.96); }
+    .qs-tile[data-active="true"] {
+      background: #f3f1ec; color: #0c0c0d; border-color: #f3f1ec;
+    }
+    .qs-tile.accent-tile {
+      grid-column: span 2;
+      background: rgba(244, 108, 56, 0.18);
+      border-color: rgba(244, 108, 56, 0.55);
+    }
+    .qs-tile-ico {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center; flex-shrink: 0;
+      background: rgba(255,255,255,.12); font-size: 13px; font-weight: 600;
+    }
+    .qs-tile[data-active="true"] .qs-tile-ico { background: rgba(0,0,0,.12); }
+    .qs-tile strong { display: block; font-size: 12.5px; font-weight: 500; line-height: 1.2; }
+    .qs-tile small { display: block; font-size: 10.5px; opacity: .68; }
+    .qs-reopen-hint {
+      margin-top: auto; text-align: center; font-size: 11.5px; color: rgba(243,241,236,.55);
+      padding: 14px; border: 1px dashed rgba(255,255,255,.16); border-radius: 16px;
+    }
+
+    /* Popup Scrim + Sheet / MainActivity Viewport */
+    .p-scrim {
+      position: absolute; inset: 38px 0 0 0; z-index: 10;
+      background: rgba(0, 0, 0, 0.56);
+      -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+      display: none; opacity: 1;
+      transition: opacity .3s var(--hello-out);
+    }
+    .android-device[data-pmode="popup"] .p-scrim { display: block; }
+    .android-device[data-pmode="popup"][data-sheet="closed"] .p-scrim { opacity: 0; pointer-events: none; }
+
+    .p-sheet {
+      position: relative; z-index: 15;
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: column;
+      background: var(--p-bg);
+      transition: transform .42s var(--hello-out), background-color .36s var(--hello-out);
+    }
+    .android-device[data-pmode="popup"] .p-sheet {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      height: 85%;
+      border-radius: 26px 26px 0 0;
+      border-top: 1px solid var(--p-line2);
+      overflow: hidden;
+      box-shadow: 0 -14px 40px rgba(0,0,0,.5);
+    }
+    .android-device[data-pmode="popup"][data-sheet="closed"] .p-sheet {
+      transform: translateY(104%);
+      transition-timing-function: var(--hello-out2);
+    }
+
+    /* Popup Ambient Backdrop Art (PopupActivity.java backdropArt!) */
+    .p-popup-backdrop {
+      display: none;
+      position: absolute; left: 0; right: 0; top: 20px; height: 170px;
+      pointer-events: none; z-index: 0; opacity: .22;
+      overflow: hidden;
+    }
+    .android-device[data-pmode="popup"] .p-popup-backdrop { display: block; }
+
+    /* Grabber (Popup only) */
+    .p-grabber-zone {
+      display: none; justify-content: center; padding: 10px 0 6px;
+      cursor: grab; position: relative; z-index: 3;
+    }
+    .android-device[data-pmode="popup"] .p-grabber-zone { display: flex; }
+    .p-grabber { width: 38px; height: 4px; border-radius: 99px; background: var(--p-line2); }
+
+    /* Scrollable Panel Root (RetweaksPanel.root) */
+    .p-scroll {
+      position: relative; z-index: 2;
+      flex: 1; min-height: 0;
+      overflow-y: auto; overflow-x: hidden;
+      padding: 10px 20px 28px;
+      scrollbar-width: none;
+    }
+    .p-scroll::-webkit-scrollbar { display: none; }
+
+    /* RetweaksPanel Header */
+    .rp-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-bottom: 14px;
+    }
+    .rp-cap {
+      font-size: 10.5px; font-weight: 500; letter-spacing: .15em; text-transform: uppercase;
+      color: var(--p-muted);
+    }
+    .rp-popup-title {
+      display: none; font-size: 29px; line-height: 1; color: var(--p-fg);
+    }
+    .android-device[data-pmode="popup"] .rp-brand-cap { display: none; }
+    .android-device[data-pmode="popup"] .rp-popup-title { display: block; }
+    .android-device[data-pmode="popup"] .rp-hero { display: none; }
+    .android-device[data-pmode="popup"] .rp-footer-wrap { display: none; }
+
+    .rp-pill-btn {
+      font: inherit; font-size: 10px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase;
+      padding: 7px 13px; border-radius: 999px;
+      border: 1px solid var(--p-line2); background: transparent; color: var(--p-fg);
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: transform .18s var(--hello-out), background-color .28s var(--hello-out), color .28s var(--hello-out);
+    }
+    .rp-pill-btn:active { transform: scale(.94); }
+    .rp-pill-btn.primary { background: var(--p-fg); color: var(--p-bg); border-color: var(--p-fg); }
+    .rp-pill-btn.ghost { border-color: transparent; }
+    .rp-pill-btn.ghost:hover { background: var(--p-soft); }
+    .rp-close-btn { display: none; }
+    .android-device[data-pmode="popup"] .rp-close-btn { display: inline-flex; }
+
+    /* RetweaksPanel Editorial Hero (MainActivity only) */
+    .rp-hero { margin-bottom: 16px; }
+    .rp-hero-title { font-size: 50px; line-height: .98; color: var(--p-fg); }
+    .rp-hero-sub { font-size: 12.5px; color: var(--p-muted); margin-top: 4px; }
+    .rp-banner {
+      position: relative; width: 100%; height: 132px; margin-top: 10px; overflow: hidden;
+    }
+    .rp-banner canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .rp-banner img {
+      position: absolute; height: auto; pointer-events: none;
+      filter: var(--p-art-filter);
+    }
+    .rp-banner .b-cloud { right: 0; top: 2px; width: 46%; opacity: .45; }
+    .rp-banner .b-left  { left: -2%; top: 4px; width: 50%; opacity: .9; }
+    .rp-banner .b-right { right: -2%; bottom: 2px; width: 49%; opacity: .9; }
+    .rp-meander-row {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-top: 4px; color: var(--p-muted);
+    }
+    .rp-meander-row .meander { width: 38px; height: 8px; }
+    .rp-meander-row span.serif { font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; }
+
+    /* RetweaksPanel Smart Permission Checklist Banner */
+    .rp-perm-card {
+      display: none;
+      border: 1px solid var(--p-line2); border-radius: 16px;
+      padding: 12px 14px; margin-bottom: 12px;
+      background: var(--p-soft);
+    }
+    .rp-perm-card.show { display: block; animation: hello-item-in .35s var(--hello-out); }
+    .rp-perm-card strong { font-size: 13px; font-weight: 500; display: block; }
+    .rp-perm-card p { font-size: 11.2px; color: var(--p-muted); margin-top: 3px; white-space: pre-line; }
+    .rp-perm-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+
+    /* Gliding SegmentedBar (Eco | Balanced | Perform) */
+    .rp-seg {
+      position: relative; display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 4px; border: 1px solid var(--p-line); border-radius: 99px;
+      margin-bottom: 14px;
+    }
+    .rp-seg-ind {
+      position: absolute; top: 4px; bottom: 4px; left: 4px;
+      width: calc((100% - 8px) / 3); border-radius: 99px;
+      background: var(--p-fg);
+      transition: transform .42s var(--hello-out);
+    }
+    .rp-seg button {
+      position: relative; z-index: 1;
+      font: inherit; font-size: 10.5px; font-weight: 500; letter-spacing: .13em; text-transform: uppercase;
+      padding: 9px 4px; border: 0; background: none; color: var(--p-muted); cursor: pointer;
+      transition: color .32s var(--hello-out);
+    }
+    .rp-seg button[aria-selected="true"] { color: var(--p-bg); }
+
+    /* 4 Tabs (System | Screen | Apps | Engine) */
+    .rp-tabs {
+      position: relative; display: grid; grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--p-line);
+    }
+    .rp-tabs button {
+      font: inherit; font-size: 13px; font-weight: 500;
+      padding: 11px 4px; border: 0; background: none;
+      color: var(--p-muted); cursor: pointer;
+      transition: color .28s var(--hello-out);
+    }
+    .rp-tabs button[aria-selected="true"] { color: var(--p-fg); }
+    .rp-tab-bar {
+      position: absolute; left: 0; bottom: -1px; width: 25%; height: 2px;
+      background: var(--p-fg);
+      transition: transform .3s var(--hello-out);
+    }
+
+    @keyframes hello-item-in {
+      from { opacity: 0; filter: blur(6px); transform: translate3d(0, 6px, 0); }
+      to   { opacity: 1; filter: none;      transform: none; }
+    }
+    .rp-tabpanel { display: none; padding-top: 12px; }
+    .rp-tabpanel.active { display: block; animation: hello-item-in .32s var(--hello-out); }
+
+    /* Cards & Rows inside Phone */
+    .rp-box-card {
+      border: 1px solid var(--p-line); border-radius: 16px;
+      padding: 12px 14px; background: var(--p-soft);
+    }
+    .rp-mem-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 6px;
+    }
+    .rp-mem-strip strong { font-size: 13.5px; font-weight: 500; display: block; }
+    .rp-mem-strip small { font-size: 11.5px; color: var(--p-muted); }
+
+    .rp-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 2px; border-bottom: 1px solid var(--p-line);
+      cursor: pointer;
+      transition: transform .16s var(--hello-out);
+    }
+    .rp-row:active { transform: scale(.988); }
+    .rp-row.no-div { border-bottom: 0; }
+    .rp-row-title { font-size: 13.8px; font-weight: 400; color: var(--p-fg); display: block; }
+    .rp-row-sub { font-size: 11.4px; color: var(--p-muted); display: block; margin-top: 2px; line-height: 1.35; }
+
+    /* Custom 46x27 PillSwitch with thumb stretch */
+    .rp-sw {
+      flex-shrink: 0; width: 46px; height: 27px; border-radius: 99px;
+      border: 1px solid var(--p-line2); background: transparent;
+      position: relative; cursor: pointer;
+      transition: background-color .36s var(--hello-out), border-color .36s var(--hello-out);
+    }
+    .rp-sw::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 19px; height: 19px; border-radius: 99px;
+      background: var(--p-fg);
+      transition: transform .38s var(--hello-out), width .18s var(--hello-out), background-color .36s var(--hello-out);
+    }
+    .rp-row:active .rp-sw::after, .rp-sw:active::after { width: 22.5px; }
+    .rp-sw[aria-checked="true"] { background: var(--p-fg); border-color: var(--p-fg); }
+    .rp-sw[aria-checked="true"]::after { transform: translateX(19px); background: var(--p-bg); }
+    .rp-row:active .rp-sw[aria-checked="true"]::after { transform: translateX(15.5px); }
+
+    /* Filter Chips inside Phone */
+    .rp-chip-row {
+      display: grid; gap: 6px; margin: 7px 0 11px;
+    }
+    .rp-chip-row.c2 { grid-template-columns: repeat(2, 1fr); }
+    .rp-chip-row.c3 { grid-template-columns: repeat(3, 1fr); }
+    .rp-chip-row.c4 { grid-template-columns: repeat(4, 1fr); }
+    .rp-chip {
+      font: inherit; font-size: 11px; font-weight: 500;
+      padding: 7px 6px; border-radius: 99px;
+      border: 1px solid var(--p-line2); background: transparent; color: var(--p-fg);
+      cursor: pointer; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      transition: background-color .28s var(--hello-out), color .28s var(--hello-out), transform .18s var(--hello-out);
+    }
+    .rp-chip:active { transform: scale(.95); }
+    .rp-chip[aria-pressed="true"] {
+      background: var(--p-fg); color: var(--p-bg); border-color: var(--p-fg);
+    }
+
+    /* Collapsible Accordions inside Phone (RetweaksPanel.Accordion) */
+    .rp-acc { border-top: 1px solid var(--p-line); margin-top: 8px; }
+    .rp-acc-head {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 13px 2px; background: none; border: 0; color: var(--p-fg);
+      font: inherit; font-size: 13.6px; font-weight: 500; cursor: pointer; text-align: left;
+    }
+    .rp-acc-badge {
+      font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 99px; border: 1px solid var(--p-line2); color: var(--p-muted);
+    }
+    .rp-acc-badge.ready { border-color: var(--p-ok); color: var(--p-ok); }
+    .rp-acc-plus {
+      font-size: 17px; font-weight: 300; line-height: 1;
+      transition: transform .32s var(--hello-out);
+    }
+    .rp-acc[data-open="true"] .rp-acc-plus { transform: rotate(45deg); }
+    .rp-acc-body {
+      display: grid; grid-template-rows: 0fr;
+      transition: grid-template-rows .45s var(--hello-out);
+    }
+    .rp-acc[data-open="true"] .rp-acc-body { grid-template-rows: 1fr; }
+    .rp-acc-inner {
+      overflow: hidden; min-height: 0;
+      opacity: 0; filter: blur(6px);
+      transition: opacity .42s var(--hello-out), filter .42s var(--hello-out);
+    }
+    .rp-acc[data-open="true"] .rp-acc-inner {
+      opacity: 1; filter: none; padding-bottom: 10px;
+    }
+
+    /* Underline Inputs inside Phone */
+    .rp-uline-input {
+      width: 100%; font: inherit; font-size: 13px; color: var(--p-fg);
+      background: transparent; border: 0; border-bottom: 1px solid var(--p-line2);
+      padding: 7px 2px; outline: none;
+    }
+    .rp-uline-input::placeholder { color: var(--p-muted); }
+
+    /* Apps Tab Horizontal Pill Scroll */
+    .rp-app-item { padding: 10px 2px; border-bottom: 1px solid var(--p-line); }
+    .rp-app-name { font-size: 13.5px; font-weight: 500; color: var(--p-fg); }
+    .rp-app-name.frozen { color: var(--p-err); }
+    .rp-app-pkg { font-size: 10.8px; color: var(--p-muted); }
+    .rp-app-actions {
+      display: flex; gap: 6px; overflow-x: auto; padding-top: 8px;
+      scrollbar-width: none;
+    }
+    .rp-app-actions::-webkit-scrollbar { display: none; }
+
+    /* Engine Tab 2x2 Telemetry + Progress + Console */
+    .rp-tele-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .rp-tele-card {
+      border: 1px solid var(--p-line); border-radius: 15px;
+      padding: 11px 13px; background: var(--p-soft);
+    }
+    .rp-tele-num { font-size: 25px; line-height: 1.08; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .rp-tele-sub { font-size: 10.6px; color: var(--p-muted); margin-top: 2px; }
+
+    .rp-adb-status {
+      margin-top: 10px; border: 1px solid var(--p-line2); border-radius: 16px;
+      padding: 12px 14px; background: var(--p-soft);
+    }
+    .rp-adb-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .rp-adb-top strong { font-size: 13.2px; font-weight: 500; display: block; }
+    .rp-adb-top small { font-size: 11px; color: var(--p-muted); display: block; }
+    .rp-adb-setup { margin-top: 10px; display: none; gap: 7px; flex-direction: column; }
+    .rp-adb-setup.show { display: flex; }
+
+    .rp-task-banner {
+      display: none; margin-top: 10px; font-size: 11.5px; font-weight: 500; color: var(--p-info);
+    }
+    .rp-task-banner.show { display: block; }
+    .rp-prog-wrap {
+      display: none; align-items: center; gap: 10px; margin-top: 6px;
+    }
+    .rp-prog-wrap.show { display: flex; }
+    .rp-prog-track { flex: 1; height: 3px; background: var(--p-line2); border-radius: 99px; overflow: hidden; }
+    .rp-prog-fill { height: 100%; width: 0%; background: var(--p-fg); transition: width .18s linear; }
+    .rp-prog-pct { font-size: 11px; font-weight: 500; width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .rp-console {
+      display: none; margin-top: 10px;
+      border: 1px solid var(--p-line); border-radius: 14px;
+      padding: 10px 12px; background: var(--p-soft);
+    }
+    .rp-console.show { display: block; }
+    .rp-console-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .rp-console pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.4px; line-height: 1.45; color: var(--p-fg);
+      white-space: pre-wrap; word-break: break-word; max-height: 110px; overflow-y: auto;
+    }
+
+    .rp-lockable { transition: opacity .3s var(--hello-out); }
+    .android-device[data-adb="offline"] .rp-lockable { opacity: .35; }
+
+    /* Phone Footer Laurel + Crafted by Revy. */
+    .rp-footer-wrap { margin-top: 20px; }
+    .rp-laurel-div {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .rp-laurel-div .ln { flex: 1; height: 1px; background: var(--p-line); }
+    .rp-laurel-div img { width: 36px; height: auto; filter: var(--p-art-filter); opacity: .75; }
+    .rp-laurel-div img.flip { transform: scaleX(-1); }
+    .rp-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 12px;
+    }
+
+    /* In-Phone Floating ToastOverlay (36dp Z-elevation, zero colored dot!) */
+    .p-toast-host {
+      position: absolute; left: 16px; right: 16px; bottom: 18px; z-index: 60;
+      display: flex; flex-direction: column; gap: 6px; align-items: center;
+      pointer-events: none;
+    }
+    .p-toast {
+      pointer-events: auto; width: 100%;
+      background: var(--p-fg); color: var(--p-bg);
+      border-radius: 15px; padding: 11px 15px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.38);
+      cursor: grab;
+      animation: pToastIn .38s var(--hello-out) both;
+    }
+    .p-toast.out { animation: pToastOut .25s var(--hello-out2) both; }
+    .p-toast strong { display: block; font-size: 12.8px; font-weight: 500; }
+    .p-toast span { display: block; font-size: 11.4px; opacity: .72; }
+    @keyframes pToastIn {
+      from { opacity: 0; filter: blur(10px); transform: translate3d(0, 18px, 0) scale(.96); }
+      to   { opacity: 1; filter: blur(0);    transform: none; }
+    }
+    @keyframes pToastOut {
+      from { opacity: 1; filter: blur(0);    transform: none; }
+      to   { opacity: 0; filter: blur(10px); transform: translate3d(0, 12px, 0) scale(.96); }
+    }
+
+    /* Simulator Companion Walkthrough Cards */
+    .sim-guide-col { display: grid; gap: 14px; }
+    .guide-card {
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 20px 22px;
+      background: color-mix(in srgb, var(--background) 78%, transparent);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      display: grid; gap: 8px;
+      transition: border-color .38s var(--hello-out), transform .38s var(--hello-out);
+    }
+    .guide-card:hover { border-color: var(--input); transform: translateY(-2px); }
+    .guide-card h3 { font-size: 16.5px; font-weight: 500; }
+    .guide-card p { font-size: 13.8px; color: var(--muted-foreground); line-height: 1.55; }
+
+    /* ===== CAPABILITIES LIST & CARDS ===== */
+    .cap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 640px) { .cap-grid { grid-template-columns: 1fr; } }
+
+    .list-rows { border-top: 1px solid var(--border); }
+    .list-row {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 20px;
+      padding: 18px 0; border-bottom: 1px solid var(--border);
+      transition: padding-inline .35s var(--hello-out), background-color .35s var(--hello-out);
+    }
+    .list-row:hover { padding-inline: 10px; background: var(--muted); border-radius: 12px; }
+    @media (max-width: 580px) { .list-row { flex-direction: column; gap: 4px; } }
+    .list-row h3 { font-size: 16px; font-weight: 500; }
+    .list-row p { font-size: 14px; color: var(--muted-foreground); margin-top: 3px; max-width: 54ch; }
+    .list-row .tag { font-size: 12px; color: var(--subtle); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+
+    /* ===== BLUR-REVEAL ACCORDION (Hello UI Kit 1:1) ===== */
+    .acc-wrap { border-top: 1px solid var(--border); }
+    .hello-acc { border-bottom: 1px solid var(--border); }
+    .hello-acc-btn {
+      width: 100%; font: inherit; font-size: 17px; font-weight: 400; color: var(--foreground);
+      background: none; border: 0; text-align: left; padding: 18px 0; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    .hello-acc .plus {
+      width: 12px; height: 12px; position: relative; flex-shrink: 0;
+      transition: transform .6s var(--hello-out);
+    }
+    .hello-acc .plus::before, .hello-acc .plus::after {
+      content: ""; position: absolute; background: currentColor; left: 0; right: 0; top: 50%; height: 1px;
+    }
+    .hello-acc .plus::after { transform: rotate(90deg); }
+    .hello-acc[data-open="true"] .plus { transform: rotate(45deg); }
+    .hello-acc .body {
+      display: grid; grid-template-rows: 0fr;
+      transition: grid-template-rows .6s var(--hello-out);
+    }
+    .hello-acc[data-open="true"] .body { grid-template-rows: 1fr; }
+    .hello-acc .body > div { overflow: hidden; min-height: 0; }
+    .hello-acc p {
+      color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6;
+      padding: 0 0 20px; max-width: 60ch;
+      opacity: 0; filter: blur(8px);
+      transition: opacity .6s var(--hello-out), filter .6s var(--hello-out);
+    }
+    .hello-acc[data-open="true"] p { opacity: 1; filter: none; }
+
+    code.inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; padding: 2px 7px; border-radius: 6px;
+      background: var(--muted); border: 1px solid var(--border); color: var(--foreground);
+    }
+
+    /* ===== RELEASE / DOWNLOAD CARD ===== */
+    .release-card {
+      position: relative; overflow: hidden;
+      border: 1px solid var(--input); border-radius: 22px;
+      padding: clamp(24px, 4vw, 36px);
+      background: color-mix(in srgb, var(--background) 80%, transparent);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    }
+    .release-card::after {
+      content: ""; position: absolute; top: 0; right: 0; width: 48%; aspect-ratio: 16 / 8; pointer-events: none;
+      color: var(--subtle); opacity: .35;
+      background-image: radial-gradient(circle, currentColor .8px, transparent 1.4px); background-size: 7px 7px;
+      -webkit-mask-image: radial-gradient(ellipse 100% 100% at 100% 0, #000 0%, transparent 72%);
+      mask-image: radial-gradient(ellipse 100% 100% at 100% 0, #000 0%, transparent 72%);
+    }
+    .release-title { font-size: clamp(36px, 5vw, 52px); line-height: 1.02; margin: 8px 0 12px; }
+    .release-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .release-badge {
+      font-size: 11px; letter-spacing: .13em; text-transform: uppercase;
+      color: var(--subtle); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 13px;
+    }
+    .sha-box {
+      margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .sha-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px; color: var(--muted-foreground); word-break: break-all;
+    }
+
+    /* ===== CANONICAL SITE FOOTER (mrevi-main site-footer.tsx) ===== */
+    .site-footer {
+      max-width: 980px; margin: 72px auto 0;
+      padding: 0 clamp(20px, 5vw, 56px) 56px;
+    }
+    .footer-inner {
+      position: relative; border-top: 1px solid var(--border); padding-top: 56px;
+    }
+    .laurel-divider {
+      position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%);
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 20px; background: var(--background);
+      transition: background-color .5s ease;
+    }
+    .laurel-divider img { height: 42px; width: auto; }
+    .laurel-divider .laurel-l { transform: scaleX(-1); }
+
+    .footer-top {
+      display: grid; grid-template-columns: 1fr; gap: 32px; align-items: end;
+    }
+    @media (max-width: 680px) { .footer-top { grid-template-columns: 1fr; } }
+    .footer-wordmark {
+      font-size: clamp(38px, 6vw, 58px); line-height: 1; color: var(--foreground); text-decoration: none;
+    }
+
+    .footer-bottom {
+      margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; font-size: 12px; color: var(--subtle);
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 20px; }
+
+    /* ===== GLOBAL WEB TOASTS (blur-14px entrance & exit, swipeable, zero AI-slop dot) ===== */
+    #web-toasts {
+      position: fixed; left: 50%; bottom: clamp(16px, 4vw, 30px); transform: translateX(-50%);
+      z-index: 160; display: flex; flex-direction: column; gap: 10px;
+      width: min(92vw, 370px); pointer-events: none;
+    }
+    .w-toast {
+      pointer-events: auto;
+      padding: 14px 16px; border-radius: 16px;
+      background: var(--foreground); color: var(--background);
+      box-shadow: 0 12px 40px -12px rgba(0, 0, 0, .45);
+      cursor: grab; user-select: none; touch-action: pan-y;
+      animation: wtIn .65s var(--hello-out) both;
+    }
+    .w-toast.out { animation: wtOut .45s var(--hello-out2) both; }
+    .w-toast strong { display: block; font-size: 13.8px; font-weight: 500; }
+    .w-toast span { display: block; font-size: 12.5px; opacity: .66; margin-top: 2px; }
+    @keyframes wtIn {
+      from { opacity: 0; filter: blur(14px); transform: translate3d(0, 22px, 0) scale(.96); }
+      to   { opacity: 1; filter: blur(0);    transform: none; }
+    }
+    @keyframes wtOut {
+      from { opacity: 1; filter: blur(0);    transform: none; }
+      to   { opacity: 0; filter: blur(14px); transform: translate3d(0, -16px, 0) scale(.98); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .rv { opacity: 1; filter: none; transform: none; }
+      *, *::before, *::after {
+        animation-duration: .01s !important;
+        transition-duration: .01s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a><!-- FLOATING BLURRED PILL NAVBAR (mrevi-main SiteHeader) -->
+  <header class="site-header" id="site-header">
+    <div class="nav-pill">
+      <a href="#section-hero" class="nav-brand serif">revy<em class="fade">.</em></a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Primary navigation">
+        <span class="hl" id="nav-hl" aria-hidden="true"></span>
+        <a href="#section-hero" aria-current="page">Home</a>
+        <a href="#section-simulator">Simulator</a>
+        <a href="#section-capabilities">Capabilities</a>
+        <a href="#section-setup">Setup</a>
+        <a href="#section-faq">Notes</a>
+        <a href="#section-release">Download</a>
+      </nav>
+
+      <div class="nav-right">
+        <button class="nav-chip-btn" id="theme-toggle" type="button" aria-label="Toggle color scheme" data-tip="Switch theme">
+          <span class="theme-lbl-dark">Theme</span>
+          <span class="theme-lbl-light">Theme</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-wrap">
+    <main id="main">
+      <!-- HERO SECTION (exact mrevi-main composition + floating unboxed CreationBackdrop + rotating orange pill) -->
+      <div id="section-hero" class="hero-sec">
+        <div class="creation-bg" aria-hidden="true">
+          <div class="creation">
+            <span class="stipple"></span>
+            <canvas class="c-canvas" id="hero-spark-canvas"></canvas>
+            <img class="decor c-cloud" src="./assets/art/cloud.webp" alt="" width="420" height="157">
+            <img class="decor c-left" src="./assets/art/pointing_hand.webp" alt="" width="520" height="367" fetchpriority="high">
+            <img class="decor c-right" src="./assets/art/reaching_hand.webp" alt="" width="520" height="348" fetchpriority="high">
+          </div>
+        </div><h1 class="serif stipple-head hero-title rv in" style="--d:1">
+          Retweaks<br><em>System Engine.</em>
+        </h1>
+
+        <p class="hero-bio rv in" style="--d:2">
+          Pure native Java and 60fps Canvas system tuner for Android 10 to 16. Pairs Wireless Debugging directly on-device via SPAKE2+ TLS without a PC or Shizuku, embedding 5 Quick Settings tiles, a floating bottom-sheet overlay, ART compiler, resolution scaler, and app freezer into 722 KB.
+        </p>
+
+        <div class="hero-cta-row rv in" style="--d:3">
+          <a class="btn primary lg" data-roll href="https://github.com/revyid/retweaks/releases/latest/download/Retweaks.apk" download="Retweaks-v1.0.apk">
+            <span class="btn-l">Download Retweaks.apk ↓</span>
+            <span class="btn-l2" aria-hidden="true">Signed v1.0 · 722 KB</span>
+          </a>
+          <a class="btn lg" data-roll href="#section-simulator">
+            <span class="btn-l">Open Live Simulator</span>
+            <span class="btn-l2" aria-hidden="true">1:1 Android Replica →</span>
+          </a>
+        </div>
+
+        <div class="stat-grid rv in" style="--d:4">
+          <div class="stat-tile" data-slot="stat-tile">
+            <div class="serif stat-num" data-count="722" data-suffix=" KB">722 KB</div>
+            <div class="stat-lbl">Signed standalone ARM64 APK</div>
+          </div>
+          <div class="stat-tile" data-slot="stat-tile">
+            <div class="serif stat-num stipple-text" data-count="6.4" data-decimals="1" data-suffix=" MB">6.4 MB</div>
+            <div class="stat-lbl">Peak PSS memory (zero WebView)</div>
+          </div>
+          <div class="stat-tile" data-slot="stat-tile">
+            <div class="serif stat-num" data-count="28" data-suffix="+">28+</div>
+            <div class="stat-lbl">Universal system, display &amp; ADB tools</div>
+          </div>
+        </div>
+
+        <div class="creation-caption rv" style="--d:5">
+          <span class="meander" aria-hidden="true"></span>
+          <span class="serif">Quiet · Universal · Control</span>
+          <span class="meander" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <!-- 01 — 1:1 LIVE ANDROID SIMULATOR -->
+      <section id="section-simulator" class="ed-sec" aria-labelledby="sim-h">
+        <div class="sec-rail">
+          <p class="cap rv">01 · Simulator</p>
+          <div class="niche rail-ornament rv" aria-hidden="true">
+            <span class="stipple"></span>
+            <img class="decor niche-art" src="./assets/art/winged_messenger.webp" alt="" width="605" height="900" loading="lazy">
+          </div>
+        </div>
+
+        <div class="sec-body">
+          <div class="rv">
+            <h2 class="serif stipple-head sec-title" id="sim-h">Exact 1:1 device replica<em>.</em></h2>
+            <p class="sec-lead">
+              Built directly from <code class="inline">RetweaksPanel.java</code>, <code class="inline">PopupActivity.java</code>, and <code class="inline">PairingService.java</code>. Switch between the full launcher app and the Quick Settings floating popup sheet, test 6-digit notification pairing, or run the ART package compiler live.
+            </p>
+          </div>
+
+          <!-- Simulator External Controls -->
+          <div class="sim-toolbar rv">
+            <div class="sim-mode-pills" role="group" aria-label="Simulator view mode">
+              <button class="sim-pill" type="button" id="mode-full-btn" aria-pressed="true">Full App</button>
+              <button class="sim-pill" type="button" id="mode-popup-btn" aria-pressed="false">QS Tile + Popup Sheet</button>
+            </div>
+            <div class="sim-mode-pills">
+              <button class="sim-pill" type="button" id="sim-adb-toggle" aria-pressed="true" data-tip="Toggle simulated Wireless ADB lock state">ADB: Connected</button>
+              <button class="sim-pill" type="button" id="sim-pair-demo" data-tip="Trigger Android 16 notification pairing flow">Test Pairing Notif</button>
+            </div>
+          </div>
+
+          <div class="sim-stage">
+            <!-- ANDROID PHONE FRAME -->
+            <div class="android-device rv" id="phone" data-ptheme="dark" data-pmode="full" data-sheet="open" data-adb="online">
+              <!-- Status Bar -->
+              <div class="p-statusbar">
+                <span id="p-clock">21.55</span>
+                <span class="p-punch" aria-hidden="true"></span>
+                <div class="p-sb-icons">
+                  <span>Wi-Fi</span>
+                  <span>4G+</span>
+                  <span class="p-bat-pill">84</span>
+                </div>
+              </div>
+
+              <!-- Simulated Android 16 Heads-Up Notification for 6-Digit Pairing -->
+              <div class="p-heads-up" id="p-heads-up" role="dialog" aria-label="Wireless ADB Pairing Notification">
+                <div class="p-hu-head">
+                  <span>Retweaks · Wireless ADB Pairing</span>
+                  <button class="rp-pill-btn ghost" type="button" id="p-hu-close" style="padding:2px 8px; font-size:9.5px">Cancel</button>
+                </div>
+                <div class="p-hu-title">Pairing Service Found (:46047)</div>
+                <div class="p-hu-sub">Enter the 6-digit pairing code shown in Wireless Debugging:</div>
+                <form class="p-hu-reply" id="p-hu-form">
+                  <input class="p-hu-input" id="p-hu-code" type="text" inputmode="numeric" maxlength="6" value="482910" aria-label="6-digit pairing code">
+                  <button class="rp-pill-btn primary" type="submit">Pair</button>
+                </form>
+              </div>
+
+              <!-- Android Quick Settings Shade (visible in Popup Sheet Mode) -->
+              <div class="p-qs-layer">
+                <div class="qs-clock-row">
+                  <span class="serif" style="font-size:28px">Quick Settings</span>
+                  <span style="font-size:11px; opacity:.6">5 Retweaks Tiles</span>
+                </div>
+                <div class="qs-tiles-grid">
+                  <button class="qs-tile accent-tile" type="button" id="qs-open-popup">
+                    <span class="qs-tile-ico">R</span>
+                    <div>
+                      <strong>Retweaks Overlay</strong>
+                      <small>Tap to summon floating bottom-sheet</small>
+                    </div>
+                  </button>
+                  <button class="qs-tile" type="button" data-qstile="saver" data-active="true">
+                    <span class="qs-tile-ico">⚡</span>
+                    <div>
+                      <strong>Battery Saver</strong>
+                      <small class="qs-state">Active</small>
+                    </div>
+                  </button>
+                  <button class="qs-tile" type="button" data-qstile="perf" data-active="false">
+                    <span class="qs-tile-ico">✦</span>
+                    <div>
+                      <strong>Performance</strong>
+                      <small class="qs-state">Inactive</small>
+                    </div>
+                  </button>
+                  <button class="qs-tile" type="button" data-qstile="eco" data-active="false">
+                    <span class="qs-tile-ico">☾</span>
+                    <div>
+                      <strong>Eco Profile</strong>
+                      <small class="qs-state">Inactive</small>
+                    </div>
+                  </button>
+                  <button class="qs-tile" type="button" data-qstile="disableSync" data-active="false">
+                    <span class="qs-tile-ico">⇄</span>
+                    <div>
+                      <strong>Pause Sync</strong>
+                      <small class="qs-state">Sync On</small>
+                    </div>
+                  </button>
+                </div>
+                <div class="qs-reopen-hint">
+                  Sheet closed — tap <strong>Retweaks Overlay</strong> tile above to launch <code style="color:#fff">PopupActivity</code> over any app.
+                </div>
+              </div>
+
+              <!-- Dim Scrim behind PopupActivity -->
+              <div class="p-scrim" id="p-scrim"></div>
+
+              <!-- MainActivity / Draggable PopupActivity Sheet -->
+              <div class="p-sheet" id="p-sheet">
+                <!-- Ambient Watermark CreationBanner behind PopupActivity -->
+                <div class="p-popup-backdrop" aria-hidden="true">
+                  <div class="rp-banner" style="height:160px; margin:0">
+                    <canvas id="popup-spark-canvas"></canvas>
+                    <img class="b-cloud" src="./assets/art/cloud.webp" alt="" width="420" height="157">
+                    <img class="b-left" src="./assets/art/pointing_hand.webp" alt="" width="520" height="367">
+                    <img class="b-right" src="./assets/art/reaching_hand.webp" alt="" width="520" height="348">
+                  </div>
+                </div>
+
+                <!-- Drag Grabber (Popup only) -->
+                <div class="p-grabber-zone" id="p-grabber" title="Drag down to close popup">
+                  <div class="p-grabber"></div>
+                </div>
+
+                <!-- Scrollable RetweaksPanel.root -->
+                <div class="p-scroll" id="p-scroll">
+                  <!-- 1. Top Header -->
+                  <div class="rp-header">
+                    <span class="rp-cap rp-brand-cap">RETWEAKS · V1.0</span>
+                    <div class="serif rp-popup-title">Retweaks<em>.</em></div>
+                    <div style="display:flex; gap:6px; align-items:center">
+                      <button class="rp-pill-btn ghost" type="button" id="p-theme-btn">THEME</button>
+                      <button class="rp-pill-btn rp-close-btn" type="button" id="p-close-btn">CLOSE</button>
+                    </div>
+                  </div>
+
+                  <!-- 2. Editorial Hero (Full App only) -->
+                  <div class="rp-hero">
+                    <div class="serif rp-hero-title">Retweaks<em>.</em></div>
+                    <div class="rp-hero-sub">SM-A065F · One UI 8.0 · MT6769V/CZ</div>
+                    <div class="rp-banner" aria-hidden="true">
+                      <canvas id="phone-spark-canvas"></canvas>
+                      <img class="b-cloud" src="./assets/art/cloud.webp" alt="" width="420" height="157">
+                      <img class="b-left" src="./assets/art/pointing_hand.webp" alt="" width="520" height="367">
+                      <img class="b-right" src="./assets/art/reaching_hand.webp" alt="" width="520" height="348">
+                    </div>
+                    <div class="rp-meander-row" aria-hidden="true">
+                      <span class="meander"></span>
+                      <span class="serif">QUIET · UNIVERSAL · CONTROL</span>
+                      <span class="meander"></span>
+                    </div>
+                  </div>
+
+                  <!-- 3. Smart Permission Checklist Banner (shown when unpaired/offline) -->
+                  <div class="rp-perm-card" id="rp-perm-card">
+                    <strong>Permissions Required</strong>
+                    <p>1. Pair Wireless Debugging in Engine tab -> Self-Grant Perms</p>
+                    <div class="rp-perm-btns">
+                      <button class="rp-pill-btn primary" type="button" id="rp-perm-pair-btn">PAIR WIRELESS ADB</button>
+                    </div>
+                  </div>
+
+                  <!-- 4. SegmentedBar: Eco | Balanced | Perform -->
+                  <div class="rp-seg" role="tablist" aria-label="Power profile">
+                    <span class="rp-seg-ind" id="rp-seg-ind" style="transform:translateX(100%)"></span>
+                    <button type="button" role="tab" aria-selected="false" data-rp-prof="0">ECO</button>
+                    <button type="button" role="tab" aria-selected="true" data-rp-prof="1">BALANCED</button>
+                    <button type="button" role="tab" aria-selected="false" data-rp-prof="2">PERFORM</button>
+                  </div>
+
+                  <!-- 5. 4 Tabs: System | Screen | Apps | Engine -->
+                  <div class="rp-tabs" role="tablist" aria-label="Retweaks sections">
+                    <button type="button" role="tab" aria-selected="true" data-rp-tab="0">System</button>
+                    <button type="button" role="tab" aria-selected="false" data-rp-tab="1">Screen</button>
+                    <button type="button" role="tab" aria-selected="false" data-rp-tab="2">Apps</button>
+                    <button type="button" role="tab" aria-selected="false" data-rp-tab="3">Engine</button>
+                    <span class="rp-tab-bar" id="rp-tab-bar"></span>
+                  </div>
+
+                  <!-- ==================== TAB 0: SYSTEM ==================== -->
+                  <div class="rp-tabpanel active" data-rp-panel="0">
+                    <div class="rp-box-card rp-mem-strip">
+                      <div>
+                        <strong id="rp-mem-title">1842 MB Free</strong>
+                        <small id="rp-mem-sub">1910 / 3752 MB used (51%)</small>
+                      </div>
+                      <button class="rp-pill-btn primary" type="button" id="rp-free-ram">FREE RAM</button>
+                    </div>
+
+                    <div class="rp-row" data-key="saver">
+                      <div>
+                        <span class="rp-row-title">Battery Saver</span>
+                        <span class="rp-row-sub">Limit background wakeups and CPU boost</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="true" tabindex="0"></span>
+                    </div>
+                    <div class="rp-row" data-key="disableSync">
+                      <div>
+                        <span class="rp-row-title">Pause Account Sync</span>
+                        <span class="rp-row-sub">Stop automatic background cloud polling</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="false" tabindex="0"></span>
+                    </div>
+                    <div class="rp-row" data-key="quietScan">
+                      <div>
+                        <span class="rp-row-title">Mute Radio Scanning</span>
+                        <span class="rp-row-sub">Block hidden Wi-Fi and BLE location scans</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="true" tabindex="0"></span>
+                    </div>
+                    <div class="rp-row" data-key="headsUpOff">
+                      <div>
+                        <span class="rp-row-title">Focus Mode (No Popups)</span>
+                        <span class="rp-row-sub">Silence floating heads-up banners while active</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="false" tabindex="0"></span>
+                    </div>
+                    <div class="rp-row no-div" data-key="stayAwake">
+                      <div>
+                        <span class="rp-row-title">Stay Awake on Charger</span>
+                        <span class="rp-row-sub">Keep display on while plugged into power</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="false" tabindex="0"></span>
+                    </div>
+
+                    <!-- Accordion 1: Network & Background Limits -->
+                    <div class="rp-acc" data-open="false">
+                      <button class="rp-acc-head" type="button">
+                        <span>Network &amp; Background Limits</span>
+                        <span class="rp-acc-plus">+</span>
+                      </button>
+                      <div class="rp-acc-body"><div class="rp-acc-inner">
+                        <div class="rp-cap" style="margin:4px 0 6px">PRIVATE DNS RESOLVER</div>
+                        <div class="rp-chip-row c3" data-rp-chips="Private DNS">
+                          <button class="rp-chip" type="button" aria-pressed="false">Default</button>
+                          <button class="rp-chip" type="button" aria-pressed="true">1.1.1.1</button>
+                          <button class="rp-chip" type="button" aria-pressed="false">AdGuard</button>
+                        </div>
+                        <div class="rp-chip-row c2" data-rp-chips="Private DNS" style="margin-top:-4px">
+                          <button class="rp-chip" type="button" aria-pressed="false">Quad9</button>
+                          <button class="rp-chip" type="button" aria-pressed="false">Mullvad</button>
+                        </div>
+
+                        <div class="rp-cap" style="margin:10px 0 6px">CACHED BACKGROUND APP LIMIT</div>
+                        <div class="rp-chip-row c3" data-rp-chips="Cache Limit">
+                          <button class="rp-chip" type="button" aria-pressed="false">8 · Tight</button>
+                          <button class="rp-chip" type="button" aria-pressed="true">16 · Balanced</button>
+                          <button class="rp-chip" type="button" aria-pressed="false">32 · Default</button>
+                        </div>
+
+                        <div class="rp-row" data-key="wifiLowLat">
+                          <div>
+                            <span class="rp-row-title">Wi-Fi Low-Latency Gaming</span>
+                            <span class="rp-row-sub">Disable Wi-Fi radio power-save bursts for steady ping</span>
+                          </div>
+                          <span class="rp-sw" role="switch" aria-checked="true" tabindex="0"></span>
+                        </div>
+                        <div class="rp-row" data-key="mobAlwaysOn">
+                          <div>
+                            <span class="rp-row-title">Mobile Data Fast Handover</span>
+                            <span class="rp-row-sub">Keep cellular active on Wi-Fi</span>
+                          </div>
+                          <span class="rp-sw" role="switch" aria-checked="false" tabindex="0"></span>
+                        </div>
+                        <div class="rp-row no-div" data-key="noCaptive">
+                          <div>
+                            <span class="rp-row-title">Block Captive Portal Pings</span>
+                            <span class="rp-row-sub">Stop background connectivity check probes</span>
+                          </div>
+                          <span class="rp-sw" role="switch" aria-checked="false" tabindex="0"></span>
+                        </div>
+                      </div></div>
+                    </div>
+
+                    <!-- Accordion 2: Deep Doze, AI Battery & Sensors -->
+                    <div class="rp-acc" data-open="false">
+                      <button class="rp-acc-head" type="button">
+                        <span>Deep Doze, AI Battery &amp; Sensors</span>
+                        <span class="rp-acc-plus">+</span>
+                      </button>
+                      <div class="rp-acc-body"><div class="rp-acc-inner">
+                        <div class="rp-row" data-key="fastDoze">
+                          <div>
+                            <span class="rp-row-title">Aggressive Deep Doze (30s)</span>
+                            <span class="rp-row-sub">Enter deep standby 30s after screen-off</span>
+                          </div>
+                          <span class="rp-sw" role="switch" aria-checked="true" tabindex="0"></span>
+                        </div>
+                        <div class="rp-row" data-key="protBat">
+                          <div>
+                            <span class="rp-row-title">Battery Charge Protection (85%)</span>
+                            <span class="rp-row-sub">Cap full charge to reduce lithium cycle wear</span>
+                          </div>
+                          <span class="rp-sw" role="switch" aria-checked="true" tabindex="0"></span>
+                        </div>
+                        <div class="rp-row" data-key="noRamPlus">
+                          <div>
+                            <span class="rp-row-title">Disable Virtual RAM / RAM Plus</span>
+                            <span class="rp-row-sub">Turn off slow disk-backed zRAM swap expansion</span>
+                          </div>
+                          <span class="rp-sw" role="switch" aria-checked="true" tabindex="0"></span>
+                        </div>
+                        <div class="rp-row no-div" data-key="noPhantom">
+                          <div>
+                            <span class="rp-row-title">Disable Phantom Process Killer</span>
+                            <span class="rp-row-sub">Stop Android 12–16 from killing background tasks</span>
+                          </div>
+                          <span class="rp-sw" role="switch" aria-checked="true" tabindex="0"></span>
+                        </div>
+                      </div></div>
+                    </div>
+                  </div>
+
+                  <!-- ==================== TAB 1: SCREEN ==================== -->
+                  <div class="rp-tabpanel" data-rp-panel="1">
+                    <div class="rp-cap">TRANSITION &amp; ANIMATOR SPEED</div>
+                    <div class="rp-chip-row c4" data-rp-chips="Motion">
+                      <button class="rp-chip" type="button" aria-pressed="false">0×</button>
+                      <button class="rp-chip" type="button" aria-pressed="false">0.25×</button>
+                      <button class="rp-chip" type="button" aria-pressed="false">0.5×</button>
+                      <button class="rp-chip" type="button" aria-pressed="true">1×</button>
+                    </div>
+
+                    <div class="rp-cap">DISPLAY REFRESH RATE · 90HZ PANEL</div>
+                    <div class="rp-chip-row c3" data-rp-chips="Refresh Rate">
+                      <button class="rp-chip" type="button" aria-pressed="true">Adaptive</button>
+                      <button class="rp-chip" type="button" aria-pressed="false">60Hz Eco</button>
+                      <button class="rp-chip" type="button" aria-pressed="false">90Hz Peak</button>
+                    </div>
+
+                    <div class="rp-row" data-key="disableBlur">
+                      <div>
+                        <span class="rp-row-title">Disable Compositor Blur</span>
+                        <span class="rp-row-sub">Turn off window-level blur &amp; heavy translucency</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="true" tabindex="0"></span>
+                    </div>
+                    <div class="rp-row" data-key="extraDim">
+                      <div>
+                        <span class="rp-row-title">Extra Night Dimmer</span>
+                        <span class="rp-row-sub">Lower screen luminance below hardware minimum</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="false" tabindex="0"></span>
+                    </div>
+                    <div class="rp-row" data-key="grayscale">
+                      <div>
+                        <span class="rp-row-title">Monochrome Display</span>
+                        <span class="rp-row-sub">Hardware grayscale filter for reading &amp; focus</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="false" tabindex="0"></span>
+                    </div>
+                    <div class="rp-row" data-key="hiContrast">
+                      <div>
+                        <span class="rp-row-title">High-Contrast Crisp Text</span>
+                        <span class="rp-row-sub">Sharpen glyph outlines for outdoor legibility</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="false" tabindex="0"></span>
+                    </div>
+                    <div class="rp-row no-div" data-key="safeVol">
+                      <div>
+                        <span class="rp-row-title">Bypass Headphone Volume Warning</span>
+                        <span class="rp-row-sub">Skip safe-audio popup when raising volume</span>
+                      </div>
+                      <span class="rp-sw" role="switch" aria-checked="true" tabindex="0"></span>
+                    </div>
+
+                    <!-- Accordion: Typography, Touch & Sleep -->
+                    <div class="rp-acc" data-open="false">
+                      <button class="rp-acc-head" type="button">
+                        <span>Typography, Touch &amp; Sleep</span>
+                        <span class="rp-acc-plus">+</span>
+                      </button>
+                      <div class="rp-acc-body"><div class="rp-acc-inner">
+                        <div class="rp-cap">FONT SIZE</div>
+                        <div class="rp-chip-row c3" data-rp-chips="Font">
+                          <button class="rp-chip" type="button" aria-pressed="false">Small</button>
+                          <button class="rp-chip" type="button" aria-pressed="true">Default</button>
+                          <button class="rp-chip" type="button" aria-pressed="false">Large</button>
+                        </div>
+                        <div class="rp-cap">TOUCH POINTER SPEED</div>
+                        <div class="rp-chip-row c3" data-rp-chips="Touch">
+                          <button class="rp-chip" type="button" aria-pressed="false">Normal</button>
+                          <button class="rp-chip" type="button" aria-pressed="true">Fast</button>
+                          <button class="rp-chip" type="button" aria-pressed="false">Max</button>
+                        </div>
+                        <div class="rp-cap">IMMERSIVE SYSTEM BARS</div>
+                        <div class="rp-chip-row c4" data-rp-chips="Immersive">
+                          <button class="rp-chip" type="button" aria-pressed="true">Normal</button>
+                          <button class="rp-chip" type="button" aria-pressed="false">No Status</button>
+                          <button class="rp-chip" type="button" aria-pressed="false">No Nav</button>
+                          <button class="rp-chip" type="button" aria-pressed="false">Full</button>
+                        </div>
+                      </div></div>
+                    </div>
+
+                    <!-- Accordion: Resolution & Density (ADB) -->
+                    <div class="rp-acc" data-open="true">
+                      <button class="rp-acc-head" type="button">
+                        <span>Resolution &amp; Density</span>
+                        <span style="display:flex; align-items:center; gap:8px">
+                          <span class="rp-acc-badge ready" id="rp-res-badge">ADB READY</span>
+                          <span class="rp-acc-plus">+</span>
+                        </span>
+                      </button>
+                      <div class="rp-acc-body"><div class="rp-acc-inner rp-lockable">
+                        <div class="rp-cap" id="rp-res-summary" style="margin-bottom:7px">CURRENT: 720×1600 · 300 DPI (NATIVE 720×1600)</div>
+                        <div class="rp-chip-row c3" id="rp-res-chips">
+                          <button class="rp-chip" type="button" data-res="540×1200 · 225 DPI" aria-pressed="false">75% (540p)</button>
+                          <button class="rp-chip" type="button" data-res="612×1360 · 255 DPI" aria-pressed="false">85% (612p)</button>
+                          <button class="rp-chip" type="button" data-res="720×1600 · 300 DPI" aria-pressed="true">100% Native</button>
+                        </div>
+                        <div class="rp-cap" style="margin-top:8px">DENSITY SCALE (DPI)</div>
+                        <div class="rp-chip-row c3" data-rp-chips="DPI" data-adb-req="1">
+                          <button class="rp-chip" type="button" aria-pressed="false">Compact (264)</button>
+                          <button class="rp-chip" type="button" aria-pressed="true">Stock (300)</button>
+                          <button class="rp-chip" type="button" aria-pressed="false">Large (336)</button>
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:flex-end; margin-top:6px">
+                          <input class="rp-uline-input" id="rp-custom-dpi" type="number" placeholder="Custom DPI (195–435)">
+                          <button class="rp-pill-btn" type="button" id="rp-apply-dpi">APPLY</button>
+                          <button class="rp-pill-btn" type="button" id="rp-reset-dpi">RESET</button>
+                        </div>
+                      </div></div>
+                    </div>
+                  </div>
+
+                  <!-- ==================== TAB 2: APPS ==================== -->
+                  <div class="rp-tabpanel" data-rp-panel="2">
+                    <input class="rp-uline-input" id="rp-app-search" type="search" placeholder="Search apps or packages...">
+                    <div class="rp-chip-row c3" style="margin-top:10px">
+                      <button class="rp-chip" type="button" data-appfilter="0" aria-pressed="true">Installed</button>
+                      <button class="rp-chip" type="button" data-appfilter="1" aria-pressed="false">System</button>
+                      <button class="rp-chip" type="button" data-appfilter="2" aria-pressed="false">Frozen</button>
+                    </div>
+                    <div class="rp-cap" id="rp-app-count" style="margin-bottom:6px">5 APPS</div>
+                    <div id="rp-app-list"></div>
+                  </div>
+
+                  <!-- ==================== TAB 3: ENGINE ==================== -->
+                  <div class="rp-tabpanel" data-rp-panel="3">
+                    <div class="rp-tele-grid">
+                      <div class="rp-tele-card">
+                        <span class="rp-cap" style="font-size:9px">AVAILABLE RAM</span>
+                        <div class="serif rp-tele-num" id="tele-ram">1842 MB</div>
+                        <div class="rp-tele-sub" id="tele-ram-sub">51% used · Swap 512M</div>
+                      </div>
+                      <div class="rp-tele-card">
+                        <span class="rp-cap" style="font-size:9px">BATTERY</span>
+                        <div class="serif rp-tele-num">84%</div>
+                        <div class="rp-tele-sub" id="tele-bat-sub">Discharging · 4.12V</div>
+                      </div>
+                      <div class="rp-tele-card">
+                        <span class="rp-cap" style="font-size:9px">THERMAL &amp; POWER</span>
+                        <div class="serif rp-tele-num" id="tele-temp">33.8°C</div>
+                        <div class="rp-tele-sub">Normal operating temp</div>
+                      </div>
+                      <div class="rp-tele-card">
+                        <span class="rp-cap" style="font-size:9px">FREE STORAGE</span>
+                        <div class="serif rp-tele-num">28.4 GB</div>
+                        <div class="rp-tele-sub">of 64 GB internal</div>
+                      </div>
+                    </div>
+
+                    <!-- ADB Engine Status Card -->
+                    <div class="rp-adb-status">
+                      <div class="rp-adb-top">
+                        <div>
+                          <strong id="rp-adb-title">ADB Shell Connected</strong>
+                          <small id="rp-adb-sub">Authorized · 192.168.18.6:43827 (Auto-synced)</small>
+                        </div>
+                        <button class="rp-pill-btn" type="button" id="rp-scan-btn">CHECK</button>
+                      </div>
+                      <div class="rp-adb-setup" id="rp-adb-setup">
+                        <button class="rp-pill-btn primary" type="button" id="rp-pair-btn" style="width:100%">PAIR NEW CODE (1-TIME SETUP)</button>
+                      </div>
+                    </div>
+
+                    <!-- Live Progress & Shell Output Console -->
+                    <div class="rp-task-banner" id="rp-task-banner">Running · ART (Balanced) (0%)</div>
+                    <div class="rp-prog-wrap" id="rp-prog-wrap">
+                      <div class="rp-prog-track"><div class="rp-prog-fill" id="rp-prog-fill"></div></div>
+                      <span class="rp-prog-pct" id="rp-prog-pct">0%</span>
+                    </div>
+                    <div class="rp-console" id="rp-console">
+                      <div class="rp-console-head">
+                        <span class="rp-cap">SHELL OUTPUT</span>
+                        <button class="rp-pill-btn ghost" type="button" id="rp-copy-log" style="padding:2px 7px; font-size:9.5px">COPY</button>
+                      </div>
+                      <pre id="rp-console-log"></pre>
+                    </div>
+
+                    <!-- ADB Maintenance Actions -->
+                    <div class="rp-lockable" style="margin-top:12px">
+                      <div class="rp-cap">ART COMPILER PROFILE</div>
+                      <div class="rp-chip-row c3" id="rp-art-modes">
+                        <button class="rp-chip" type="button" data-artmode="speed-profile -a" aria-pressed="true">Balanced</button>
+                        <button class="rp-chip" type="button" data-artmode="speed-profile -f -a" aria-pressed="false">Force Rebuild</button>
+                        <button class="rp-chip" type="button" data-artmode="verify -f -a" aria-pressed="false">Reclaim GB</button>
+                      </div>
+
+                      <div class="rp-row" style="cursor:default">
+                        <div>
+                          <span class="rp-row-title">Run ART Package Compiler</span>
+                          <span class="rp-row-sub">Balanced speeds up apps; 'Reclaim GB' shrinks bloated ART files</span>
+                        </div>
+                        <button class="rp-pill-btn primary" type="button" id="rp-run-art">RUN ART</button>
+                      </div>
+                      <div class="rp-row" style="cursor:default">
+                        <div>
+                          <span class="rp-row-title">Purge All Reclaimable Caches</span>
+                          <span class="rp-row-sub">Sweep temporary cache blocks across storage</span>
+                        </div>
+                        <button class="rp-pill-btn" type="button" data-shell-task="Purge Caches" data-shell-cmd="pm trim-caches 999G && df -h /data" data-shell-out="Filesystem      Size  Used Avail Use% Mounted on&#10;/dev/block/dm-5  47G   18G   29G  39% /data&#10;✓ Reclaimed 1.14 GB temporary cache blocks.">CLEAN</button>
+                      </div>
+                      <div class="rp-row" style="cursor:default">
+                        <div>
+                          <span class="rp-row-title">Flash Storage FSTRIM</span>
+                          <span class="rp-row-sub">Trim unused NAND blocks to restore UFS/eMMC write speed</span>
+                        </div>
+                        <button class="rp-pill-btn" type="button" data-shell-task="Flash FSTRIM" data-shell-cmd="sm fstrim" data-shell-out="✓ Storage FSTRIM completed across /data and /cache.">TRIM</button>
+                      </div>
+                      <div class="rp-row" style="cursor:default">
+                        <div>
+                          <span class="rp-row-title">Flush Dormant Processes</span>
+                          <span class="rp-row-sub">Clear all cached background processes via ActivityManager</span>
+                        </div>
+                        <button class="rp-pill-btn" type="button" data-shell-task="Flush Processes" data-shell-cmd="am kill-all" data-shell-out="✓ All dormant background processes flushed.">FLUSH</button>
+                      </div>
+                      <div class="rp-row no-div" style="cursor:default">
+                        <div>
+                          <span class="rp-row-title">Force Deep Doze Immediately</span>
+                          <span class="rp-row-sub">Put device into deep idle sleep mode right now</span>
+                        </div>
+                        <button class="rp-pill-btn" type="button" data-shell-task="Force Deep Doze" data-shell-cmd="dumpsys deviceidle force-idle" data-shell-out="Now forced in to deep idle mode.">DOZE</button>
+                      </div>
+                    </div>
+
+                    <!-- Accordion: Terminal & Manual Endpoint -->
+                    <div class="rp-acc" data-open="false">
+                      <button class="rp-acc-head" type="button">
+                        <span>Terminal &amp; Manual Endpoint</span>
+                        <span class="rp-acc-plus">+</span>
+                      </button>
+                      <div class="rp-acc-body"><div class="rp-acc-inner">
+                        <div style="display:grid; grid-template-columns:1.7fr 1fr; gap:10px">
+                          <div>
+                            <div class="rp-cap">HOST / IP</div>
+                            <input class="rp-uline-input" id="rp-ep-host" type="text" value="192.168.18.6">
+                          </div>
+                          <div>
+                            <div class="rp-cap">PORT</div>
+                            <input class="rp-uline-input" id="rp-ep-port" type="text" value="43827">
+                          </div>
+                        </div>
+                        <div class="rp-cap" style="margin-top:12px">RUN SHELL COMMAND</div>
+                        <div style="display:flex; gap:6px; align-items:flex-end">
+                          <input class="rp-uline-input" id="rp-custom-cmd" type="text" value="getprop ro.build.version.release" style="font-family:ui-monospace,monospace; font-size:11.5px">
+                          <button class="rp-pill-btn primary" type="button" id="rp-run-cmd">RUN</button>
+                        </div>
+                      </div></div>
+                    </div>
+
+                    <!-- Accordion: Device & OS Details (with Roman Niche) -->
+                    <div class="rp-acc" data-open="false">
+                      <button class="rp-acc-head" type="button">
+                        <span>Device &amp; OS Details</span>
+                        <span class="rp-acc-plus">+</span>
+                      </button>
+                      <div class="rp-acc-body"><div class="rp-acc-inner">
+                        <div style="display:flex; gap:14px; align-items:center; padding-top:4px">
+                          <div class="niche" style="width:58px; margin:0; flex-shrink:0">
+                            <span class="stipple"></span>
+                            <img class="decor niche-art" src="./assets/art/laurel_bust.webp" alt="" width="420" height="441">
+                          </div>
+                          <div style="font-size:11.5px; line-height:1.55; color:var(--p-fg)">
+                            SAMSUNG SM-A065F<br>
+                            OS: One UI 8.0 (API 36)<br>
+                            SoC: MT6769V/CZ · 8 Cores<br>
+                            Panel: 720×1600 @ 300 dpi · 90Hz
+                          </div>
+                        </div>
+                      </div></div>
+                    </div>
+                  </div>
+
+                  <!-- 6. Calm Footer (Full App only) -->
+                  <div class="rp-footer-wrap">
+                    <div class="rp-laurel-div" aria-hidden="true">
+                      <span class="ln"></span>
+                      <img class="flip" src="./assets/art/laurel_branch.webp" alt="" width="360" height="243">
+                      <img src="./assets/art/laurel_branch.webp" alt="" width="360" height="243">
+                      <span class="ln"></span>
+                    </div>
+                    <div class="rp-footer">
+                      <span class="rp-cap">VERSION 1.0 · UNIVERSAL</span>
+                      <span class="serif" style="font-size:17px">Crafted by Revy<em>.</em></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- In-Phone ToastOverlay (above sheet, swipeable, zero dot) -->
+                <div class="p-toast-host" id="p-toasts" aria-live="polite"></div>
+              </div>
+            </div>
+
+            <!-- COMPANION INTERACTIVE GUIDE -->
+            <div class="sim-guide-col">
+              <div class="guide-card rv">
+                <span class="cap">Try 01 · Floating Popup Overlay</span>
+                <h3>Switch to “QS Tile + Popup Sheet”</h3>
+                <p>
+                  Click <strong>QS Tile + Popup Sheet</strong> above to see Retweaks' <code class="inline">PopupActivity</code> bottom-sheet floating over Android's Quick Settings control panel — complete with the ambient stipple hands watermark behind the controls and drag-down-to-close gesture.
+                </p>
+              </div>
+              <div class="guide-card rv">
+                <span class="cap">Try 02 · Notification Pairing</span>
+                <h3>Click “Test Pairing Notif”</h3>
+                <p>
+                  Watch the simulated Android 16 <code class="inline">PairingService</code> heads-up reply banner drop down from the status bar. Submit the 6-digit code to verify SPAKE2+ handshake, auto-grant <code class="inline">WRITE_SECURE_SETTINGS</code>, and unlock greyed-out ADB features live.
+                </p>
+              </div>
+              <div class="guide-card rv">
+                <span class="cap">Try 03 · Persistent ART &amp; App Freezer</span>
+                <h3>Open “Apps” or “Engine” inside the phone</h3>
+                <p>
+                  Search packages, freeze system bloatware (<code class="inline">· FROZEN</code>), extract APKs, or run the <strong>ART Package Compiler</strong> in the Engine tab to watch the live progress bar and <code class="inline">SHELL OUTPUT</code> stream persist across tabs.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 — CAPABILITIES -->
+      <section id="section-capabilities" class="ed-sec" aria-labelledby="cap-h">
+        <div class="sec-rail">
+          <p class="cap rv">02 · Capabilities</p>
+          <div class="niche rail-ornament rv" aria-hidden="true">
+            <span class="stipple"></span>
+            <img class="decor niche-art" src="./assets/art/broken_column.webp" alt="" width="543" height="900" loading="lazy">
+          </div>
+        </div>
+
+        <div class="sec-body">
+          <div class="rv">
+            <h2 class="serif stipple-head sec-title" id="cap-h">Engineered without bloat<em>.</em></h2>
+            <p class="sec-lead">
+              Every subsystem is written directly against Android SDK primitives and BoringSSL SPAKE2+ native bindings — avoiding background companion apps, WebViews, and post-reboot pairing amnesia.
+            </p>
+          </div>
+
+          <div class="cap-grid">
+            <div class="guide-card rv">
+              <span class="cap">Standalone TLS Bridge</span>
+              <h3>Dual-Engine Port Discovery</h3>
+              <p>
+                Combines IPv4 <code class="inline">_adb-tls-connect._tcp</code> mDNS discovery with a kernel-speed <code class="inline">127.0.0.1</code> ADB protocol scanner so randomized post-reboot ports reconnect automatically even on multicast-filtered Wi-Fi.
+              </p>
+            </div>
+            <div class="guide-card rv">
+              <span class="cap">ART &amp; Storage Hygiene</span>
+              <h3>Speed-Profile &amp; GB Reclaim</h3>
+              <p>
+                Compile hot code paths via <code class="inline">speed-profile</code> for snappier cold starts, shrink bloated <code class="inline">.odex</code> artifacts back down with <strong>Reclaim GB</strong> (<code class="inline">verify -f -a</code>), and run NAND <code class="inline">fstrim</code>.
+              </p>
+            </div>
+            <div class="guide-card rv">
+              <span class="cap">Universal Display Engine</span>
+              <h3>Dynamic Resolution, DPI &amp; Hz</h3>
+              <p>
+                Reads physical <code class="inline">Display.Mode</code> geometry on any phone or tablet, scales render resolution to 75% or 85% to relieve GPU fill-rate, clamps custom DPI safely, and writes multi-OEM refresh rate keys.
+              </p>
+            </div>
+            <div class="guide-card rv">
+              <span class="cap">Surgical Package Control</span>
+              <h3>Freeze, Boost &amp; Offline APK Backup</h3>
+              <p>
+                Disable carrier or OEM bloatware for <code class="inline">user 0</code>, deny <code class="inline">RUN_ANY_IN_BACKGROUND</code> wakeups, compile individual games to full native speed, and copy installed APKs cleanly to <code class="inline">Downloads/Retweaks/</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 — 1-TIME SETUP -->
+      <section id="section-setup" class="ed-sec" aria-labelledby="setup-h">
+        <div class="sec-rail">
+          <p class="cap rv">03 · Setup</p>
+          <img class="decor flourish-art rail-ornament rv" src="./assets/art/hand_laurel.webp" alt="" width="900" height="601" loading="lazy">
+        </div>
+
+        <div class="sec-body">
+          <div class="rv">
+            <h2 class="serif stipple-head sec-title" id="setup-h">One pairing, permanent key<em>.</em></h2>
+            <p class="sec-lead">
+              After the initial 6-digit handshake, Retweaks grants itself <code class="inline">WRITE_SECURE_SETTINGS</code> automatically. Profiles, Quick Settings tiles, DNS, Doze, and display switches then operate 100% offline.
+            </p>
+          </div>
+
+          <div class="list-rows rv">
+            <div class="list-row">
+              <div>
+                <h3>Install Retweaks.apk &amp; allow notifications</h3>
+                <p>Open Retweaks and accept the automatic startup notification prompt so the pairing input banner and background task progress can appear.</p>
+              </div>
+              <span class="tag">Step 01</span>
+            </div>
+            <div class="list-row">
+              <div>
+                <h3>Tap “Pair New Code” in the Engine tab</h3>
+                <p>Retweaks posts an interactive reply notification and jumps straight to Developer Options → Wireless Debugging → Pair device with pairing code.</p>
+              </div>
+              <span class="tag">Step 02</span>
+            </div>
+            <div class="list-row">
+              <div>
+                <h3>Enter the 6 digits in the notification shade</h3>
+                <p>Your persistent RSA-2048 key is authorized, active port auto-syncs, and all system &amp; ADB permissions unlock immediately.</p>
+              </div>
+              <span class="tag">Step 03</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 — FAQ / NOTES (Hello blur-reveal accordion) -->
+      <section id="section-faq" class="ed-sec" aria-labelledby="faq-h">
+        <div class="sec-rail">
+          <p class="cap rv">04 · Notes</p>
+          <div class="niche rail-ornament rv" aria-hidden="true">
+            <span class="stipple"></span>
+            <img class="decor niche-art" src="./assets/art/classical_mask.webp" alt="" width="638" height="800" loading="lazy">
+          </div>
+        </div>
+
+        <div class="sec-body">
+          <h2 class="serif stipple-head sec-title rv" id="faq-h">Technical details<em>.</em></h2>
+
+          <div class="acc-wrap rv">
+            <div class="hello-acc" data-open="true">
+              <button class="hello-acc-btn" type="button" aria-expanded="true">
+                <span>What works offline when Wi-Fi is turned off?</span>
+                <i class="plus" aria-hidden="true"></i>
+              </button>
+              <div class="body"><div>
+                <p>
+                  Once <code class="inline">WRITE_SECURE_SETTINGS</code> is self-granted during your first pairing, all 5 Quick Settings tiles, Eco / Balanced / Perform profiles, Battery Saver, Private DNS, Refresh Rate, Animation Scale, Radio Scan muting, Doze timeouts, Phantom Process Killer toggle, RAM cleaner, and APK extractor work completely offline without Wi-Fi.
+                </p>
+              </div></div>
+            </div>
+
+            <div class="hello-acc" data-open="false">
+              <button class="hello-acc-btn" type="button" aria-expanded="false">
+                <span>Why does it ask for no pairing code after rebooting the phone?</span>
+                <i class="plus" aria-hidden="true"></i>
+              </button>
+              <div class="body"><div>
+                <p>
+                  Retweaks stores its authorized RSA-2048 keypair in persistent app storage. When Android randomizes the Wireless Debugging port after a reboot, Retweaks' dual mDNS + loopback scanner locates the new port in under a second and authenticates silently.
+                </p>
+              </div></div>
+            </div>
+
+            <div class="hello-acc" data-open="false">
+              <button class="hello-acc-btn" type="button" aria-expanded="false">
+                <span>Which Android skins and chipsets are supported?</span>
+                <i class="plus" aria-hidden="true"></i>
+              </button>
+              <div class="body"><div>
+                <p>
+                  Any 64-bit ARM (<code class="inline">arm64-v8a</code>) device running Android 10 through Android 16+ (API 29–36), including Samsung One UI, Xiaomi HyperOS &amp; MIUI, OPPO ColorOS, RealmeUI, OnePlus OxygenOS, NothingOS, Vivo FuntouchOS / OriginOS, and Pixel / AOSP ROMs.
+                </p>
+              </div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 — DIRECT RELEASE & APK DOWNLOAD -->
+      <section id="section-release" class="ed-sec" aria-labelledby="rel-h">
+        <div class="sec-rail">
+          <p class="cap rv">05 · Release</p>
+          <div class="niche rail-ornament rv" aria-hidden="true">
+            <span class="stipple"></span>
+            <img class="decor niche-art" src="./assets/art/laurel_bust.webp" alt="" width="420" height="441" loading="lazy">
+          </div>
+        </div>
+
+        <div class="sec-body">
+          <div class="release-card rv">
+            <span class="cap">Direct Signed APK · Package dev.revy.retweaks</span>
+            <h2 class="serif stipple-head release-title" id="rel-h">Download Retweaks v1.0<em>.</em></h2>
+            <p class="sec-lead">
+              Clean self-contained build signed with V2/V3 APK Signature Scheme. Zero trackers, zero ads, zero external cloud requests.
+            </p>
+
+            <div class="hero-cta-row">
+              <a class="btn primary lg" data-roll href="https://github.com/revyid/retweaks/releases/latest/download/Retweaks.apk" download="Retweaks-v1.0.apk">
+                <span class="btn-l">Download Retweaks.apk · 722 KB</span>
+                <span class="btn-l2" aria-hidden="true">Save Signed APK ↓</span>
+              </a>
+              <button class="btn" data-roll type="button" id="copy-sha-btn">
+                <span class="btn-l">Copy SHA-256</span>
+                <span class="btn-l2" aria-hidden="true">Copy Checksum</span>
+              </button>
+            </div>
+
+            <div class="release-badges">
+              <span class="release-badge">Version 1.0 (Code 1)</span>
+              <span class="release-badge">738,872 Bytes</span>
+              <span class="release-badge">Android 10 – 16+</span>
+              <span class="release-badge">arm64-v8a Native</span>
+            </div>
+
+            <div class="sha-box">
+              <span class="cap">SHA-256</span>
+              <code class="sha-text" id="sha-value">0b7fb86df64772204533a3dd41091e4dcdfbce2c49fc48eba46dd0fd891a75d9</code>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CANONICAL SITE FOOTER (mrevi-main site-footer.tsx) -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="laurel-divider" aria-hidden="true">
+        <img class="decor laurel-l" src="./assets/art/laurel_branch.webp" alt="" width="360" height="243" loading="lazy">
+        <img class="decor" src="./assets/art/laurel_branch.webp" alt="" width="360" height="243" loading="lazy">
+      </div>
+
+      <div class="footer-top">
+        <div>
+          <a href="#section-hero" class="serif stipple-text footer-wordmark">revy<em class="fade">.</em></a>
+          <p style="margin-top:10px; max-width:44ch; font-size:14px; color:var(--muted-foreground)">
+            Retweaks — quiet, native Android system engineering crafted by M. Revi Ramadhan.
+          </p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div class="footer-links">
+          <a class="tlink" href="https://github.com/revyid/retweaks/releases/latest/download/Retweaks.apk" download="Retweaks-v1.0.apk">Direct APK (722 KB)</a>
+          <a class="tlink" href="#section-simulator">Interactive Simulator</a>
+          <a class="tlink" href="https://www.revy.my.id" target="_blank" rel="noopener noreferrer">revy.my.id ↗</a>
+        </div>
+        <span style="font-variant-numeric:tabular-nums">© 2026 revy.my.id</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Web Global Blur-In Toasts -->
+  <div id="web-toasts" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* =====================================================================
+         2. FLOATING NAVBAR GLIDING HOVER PILL, AUTO-HIDE & SCROLL-SPY
+         ===================================================================== */
+      const headerEl = document.getElementById('site-header');
+      let lastScrollY = window.scrollY;
+      if (!reducedMotion) {
+        window.addEventListener('scroll', () => {
+          const y = window.scrollY;
+          if (y > 90 && y > lastScrollY + 6) headerEl.classList.add('hidden-nav');
+          else if (y < lastScrollY - 4 || y <= 90) headerEl.classList.remove('hidden-nav');
+          lastScrollY = y;
+        }, { passive: true });
+      }
+
+      const navContainer = document.getElementById('nav-links');
+      const navHl = document.getElementById('nav-hl');
+      const navAnchors = navContainer ? Array.from(navContainer.querySelectorAll('a')) : [];
+      function moveNavHl(el) {
+        if (!el || !navContainer || !navHl) return;
+        const pr = navContainer.getBoundingClientRect();
+        const er = el.getBoundingClientRect();
+        navHl.style.width = `${er.width}px`;
+        navHl.style.transform = `translate3d(${er.left - pr.left}px, 0, 0)`;
+        navHl.style.opacity = '1';
+      }
+      navAnchors.forEach((a) => {
+        a.addEventListener('mouseenter', () => moveNavHl(a));
+        a.addEventListener('focus', () => moveNavHl(a));
+      });
+      navContainer?.addEventListener('mouseleave', () => {
+        navHl.style.opacity = '0';
+      });
+
+      const secIds = ['section-hero', 'section-simulator', 'section-capabilities', 'section-setup', 'section-faq', 'section-release'];
+      const spyObs = new IntersectionObserver((entries) => {
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (vis[0]?.target.id) {
+          const hash = `#${vis[0].target.id}`;
+          navAnchors.forEach((a) => {
+            if (a.getAttribute('href') === hash) a.setAttribute('aria-current', 'page');
+            else a.removeAttribute('aria-current');
+          });
+        }
+      }, { rootMargin: '-22% 0px -55% 0px', threshold: [0.1, 0.35] });
+      secIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) spyObs.observe(el);
+      });
+
+      /* =====================================================================
+         3. DARK / LIGHT THEME TOGGLE (<meta name="color-scheme"> + storage sync)
+         ===================================================================== */
+      const metaScheme = document.querySelector('meta[name="color-scheme"]');
+      const mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+      function isWebDark() {
+        const c = metaScheme.content;
+        if (c === 'dark') return true;
+        if (c === 'light') return false;
+        return mqDark.matches;
+      }
+
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        const target = isWebDark() ? 'light' : 'dark';
+        const sys = mqDark.matches ? 'dark' : 'light';
+        if (target === sys) {
+          try { localStorage.removeItem('color-scheme'); } catch (_) {}
+          metaScheme.content = 'light dark';
+        } else {
+          try { localStorage.setItem('color-scheme', target); } catch (_) {}
+          metaScheme.content = target;
+        }
+        webToast(target === 'dark' ? 'Dark palette' : 'Warm light palette', 'Page theme updated.');
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'color-scheme') metaScheme.content = e.newValue ?? 'light dark';
+      });
+
+      /* =====================================================================
+         5. BLUR-IN SCROLL REVEAL & STAT COUNT-UP
+         ===================================================================== */
+      const rvObs = new IntersectionObserver((entries) => {
+        for (const ent of entries) {
+          if (ent.isIntersecting) {
+            ent.target.classList.add('in');
+            rvObs.unobserve(ent.target);
+          }
+        }
+      }, { threshold: 0.08 });
+      document.querySelectorAll('.rv:not(.in)').forEach((el) => rvObs.observe(el));
+
+      document.querySelectorAll('[data-count]').forEach((el) => {
+        if (reducedMotion) return;
+        const target = parseFloat(el.dataset.count);
+        const dec = parseInt(el.dataset.decimals || '0', 10);
+        const suf = el.dataset.suffix || '';
+        const t0 = performance.now();
+        const dur = 1100;
+        const step = (now) => {
+          const p = Math.min((now - t0) / dur, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = (target * eased).toFixed(dec) + suf;
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+
+      /* =====================================================================
+         6. WEB ACCORDION & GLOBAL BLUR-IN TOAST
+         ===================================================================== */
+      document.querySelectorAll('.hello-acc-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const acc = btn.closest('.hello-acc');
+          const open = acc.getAttribute('data-open') !== 'true';
+          acc.setAttribute('data-open', String(open));
+          btn.setAttribute('aria-expanded', String(open));
+        });
+      });
+
+      const webToastHost = document.getElementById('web-toasts');
+      function makeSwipeableToast(host, cls, title, msg, durationMs) {
+        while (host.children.length >= 3) host.firstElementChild.remove();
+        const t = document.createElement('div');
+        t.className = cls;
+        const st = document.createElement('strong');
+        st.textContent = title;
+        t.appendChild(st);
+        if (msg) {
+          const sp = document.createElement('span');
+          sp.textContent = msg;
+          t.appendChild(sp);
+        }
+        host.appendChild(t);
+
+        const dismiss = () => {
+          if (t.dataset.gone) return;
+          t.dataset.gone = '1';
+          t.classList.add('out');
+          setTimeout(() => t.remove(), 420);
+        };
+        let timer = setTimeout(dismiss, durationMs);
+
+        let sx = 0, dx = 0, dragging = false;
+        t.addEventListener('pointerdown', (e) => {
+          clearTimeout(timer);
+          sx = e.clientX; dx = 0; dragging = true;
+          t.setPointerCapture(e.pointerId);
+        });
+        t.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          dx = e.clientX - sx;
+          t.style.transform = `translateX(${dx}px)`;
+          t.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx) / 180));
+        });
+        t.addEventListener('pointerup', () => {
+          dragging = false;
+          if (Math.abs(dx) > 50 || Math.abs(dx) < 5) dismiss();
+          else {
+            t.style.transform = ''; t.style.opacity = '';
+            timer = setTimeout(dismiss, 1600);
+          }
+        });
+      }
+
+      function webToast(title, msg) {
+        makeSwipeableToast(webToastHost, 'w-toast', title, msg, 2600);
+      }
+
+      document.getElementById('copy-sha-btn')?.addEventListener('click', async () => {
+        const sha = document.getElementById('sha-value').textContent.trim();
+        try {
+          await navigator.clipboard.writeText(sha);
+          webToast('SHA-256 Copied', 'Package checksum copied to clipboard.');
+        } catch (_) {
+          webToast('SHA-256', sha.slice(0, 28) + '…');
+        }
+      });
+
+      /* =====================================================================
+         7. 1:1 INTERACTIVE RETWEAKS ANDROID SIMULATOR
+         ===================================================================== */
+      const phone = document.getElementById('phone');
+      const pToastHost = document.getElementById('p-toasts');
+      const phoneToast = (title, msg) => makeSwipeableToast(pToastHost, 'p-toast', title, msg, 2300);
+
+      // Mode switcher: Full App vs QS Tile + Floating Popup Sheet
+      const modeFullBtn = document.getElementById('mode-full-btn');
+      const modePopupBtn = document.getElementById('mode-popup-btn');
+      function setPhoneMode(mode) {
+        phone.dataset.pmode = mode;
+        phone.dataset.sheet = 'open';
+        modeFullBtn.setAttribute('aria-pressed', String(mode === 'full'));
+        modePopupBtn.setAttribute('aria-pressed', String(mode === 'popup'));
+        phoneToast(
+          mode === 'popup' ? 'PopupActivity Sheet' : 'MainActivity Launcher',
+          mode === 'popup' ? 'Swipe grabber or tap Close to reveal Quick Settings tiles.' : 'Full editorial view active.'
+        );
+      }
+      modeFullBtn.addEventListener('click', () => setPhoneMode('full'));
+      modePopupBtn.addEventListener('click', () => setPhoneMode('popup'));
+
+      // Close & Reopen PopupActivity sheet over Quick Settings
+      document.getElementById('p-close-btn').addEventListener('click', () => {
+        phone.dataset.sheet = 'closed';
+      });
+      document.getElementById('p-scrim').addEventListener('click', () => {
+        phone.dataset.sheet = 'closed';
+      });
+      document.getElementById('qs-open-popup').addEventListener('click', () => {
+        phone.dataset.sheet = 'open';
+      });
+
+      // Drag down grabber to dismiss PopupActivity
+      const grabber = document.getElementById('p-grabber');
+      const pSheet = document.getElementById('p-sheet');
+      let gStartY = 0, gDy = 0, gDrag = false;
+      grabber.addEventListener('pointerdown', (e) => {
+        if (phone.dataset.pmode !== 'popup') return;
+        gStartY = e.clientY; gDy = 0; gDrag = true;
+        pSheet.style.transition = 'none';
+        grabber.setPointerCapture(e.pointerId);
+      });
+      grabber.addEventListener('pointermove', (e) => {
+        if (!gDrag) return;
+        gDy = Math.max(0, e.clientY - gStartY);
+        pSheet.style.transform = `translateY(${gDy}px)`;
+      });
+      grabber.addEventListener('pointerup', () => {
+        if (!gDrag) return;
+        gDrag = false;
+        pSheet.style.transition = '';
+        pSheet.style.transform = '';
+        if (gDy > 75) phone.dataset.sheet = 'closed';
+      });
+
+      // In-Phone Dark / Warm Light Theme Toggle
+      document.getElementById('p-theme-btn').addEventListener('click', () => {
+        const next = phone.dataset.ptheme === 'dark' ? 'light' : 'dark';
+        phone.dataset.ptheme = next;
+        phoneToast(next === 'dark' ? 'Dark palette' : 'Warm light palette', 'Theme updated.');
+      });
+
+      // Sync Quick Settings Tiles <-> In-App Switches
+      function setSwitchState(key, val) {
+        const row = phone.querySelector(`.rp-row[data-key="${key}"] .rp-sw`);
+        if (row) row.setAttribute('aria-checked', String(val));
+        const qs = phone.querySelector(`.qs-tile[data-qstile="${key}"]`);
+        if (qs) {
+          qs.dataset.active = String(val);
+          const st = qs.querySelector('.qs-state');
+          if (st) st.textContent = key === 'disableSync' ? (val ? 'Sync Paused' : 'Sync On') : (val ? 'Active' : 'Inactive');
+        }
+      }
+
+      phone.querySelectorAll('.qs-tile[data-qstile]').forEach((tile) => {
+        tile.addEventListener('click', () => {
+          const key = tile.dataset.qstile;
+          const next = tile.dataset.active !== 'true';
+          tile.dataset.active = String(next);
+          if (key === 'perf' && next) {
+            selectPhoneProfile(2);
+            phone.querySelector('.qs-tile[data-qstile="eco"]').dataset.active = 'false';
+          } else if (key === 'eco' && next) {
+            selectPhoneProfile(0);
+            phone.querySelector('.qs-tile[data-qstile="perf"]').dataset.active = 'false';
+          } else {
+            setSwitchState(key, next);
+            phoneToast(tile.querySelector('strong').textContent, next ? 'Tile enabled' : 'Tile disabled');
+          }
+        });
+      });
+
+      // Gliding SegmentedBar: Eco | Balanced | Perform
+      const rpSegInd = document.getElementById('rp-seg-ind');
+      const rpProfNames = ['Eco Profile', 'Balanced Profile', 'Performance Profile'];
+      const rpProfSub = [
+        'Battery saver on, sync paused.',
+        'Standard smooth defaults.',
+        '0.5× crisp motion, scans muted.'
+      ];
+      function selectPhoneProfile(idx) {
+        phone.querySelectorAll('[data-rp-prof]').forEach((b, i) => {
+          b.setAttribute('aria-selected', String(i === idx));
+        });
+        rpSegInd.style.transform = `translateX(${idx * 100}%)`;
+        if (idx === 0) { setSwitchState('saver', true); setSwitchState('disableSync', true); }
+        if (idx === 1) { setSwitchState('saver', false); setSwitchState('disableSync', false); }
+        if (idx === 2) { setSwitchState('saver', false); setSwitchState('quietScan', true); }
+        phoneToast(rpProfNames[idx], rpProfSub[idx]);
+      }
+      phone.querySelectorAll('[data-rp-prof]').forEach((btn) => {
+        btn.addEventListener('click', () => selectPhoneProfile(Number(btn.dataset.rpProf)));
+      });
+
+      // 4 Tabs inside Phone: System | Screen | Apps | Engine
+      const rpTabBar = document.getElementById('rp-tab-bar');
+      function selectPhoneTab(idx) {
+        phone.querySelectorAll('[data-rp-tab]').forEach((b, i) => {
+          b.setAttribute('aria-selected', String(i === idx));
+        });
+        phone.querySelectorAll('[data-rp-panel]').forEach((p, i) => {
+          p.classList.toggle('active', i === idx);
+        });
+        rpTabBar.style.transform = `translateX(${idx * 100}%)`;
+      }
+      phone.querySelectorAll('[data-rp-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => selectPhoneTab(Number(btn.dataset.rpTab)));
+      });
+
+      // Tweak Switch Rows
+      phone.querySelectorAll('.rp-row[data-key]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const sw = row.querySelector('.rp-sw');
+          const next = sw.getAttribute('aria-checked') !== 'true';
+          setSwitchState(row.dataset.key, next);
+          const label = row.querySelector('.rp-row-title').textContent;
+          phoneToast(label, next ? 'Enabled' : 'Disabled');
+        });
+      });
+
+      // Free RAM Offline Cleaner
+      document.getElementById('rp-free-ram').addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        btn.textContent = '...';
+        setTimeout(() => {
+          btn.textContent = 'FREE RAM';
+          document.getElementById('rp-mem-title').textContent = '2136 MB Free';
+          document.getElementById('rp-mem-sub').textContent = '1616 / 3752 MB used (43%)';
+          document.getElementById('tele-ram').textContent = '2136 MB';
+          document.getElementById('tele-ram-sub').textContent = '43% used · Swap 410M';
+          phoneToast('Memory Cleaned', 'Freed +294 MB across 18 apps.');
+        }, 340);
+      });
+
+      // In-Phone Collapsible Accordions
+      phone.querySelectorAll('.rp-acc-head').forEach((head) => {
+        head.addEventListener('click', () => {
+          const acc = head.closest('.rp-acc');
+          acc.dataset.open = String(acc.dataset.open !== 'true');
+        });
+      });
+
+      // Chip Groups inside Phone
+      phone.querySelectorAll('[data-rp-chips]').forEach((grp) => {
+        grp.querySelectorAll('.rp-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            if (grp.dataset.adbReq && phone.dataset.adb === 'offline') {
+              phoneToast('Locked · ADB Offline', 'Connect Wireless ADB in Engine tab.');
+              return;
+            }
+            const groupName = grp.dataset.rpChips;
+            phone.querySelectorAll(`[data-rp-chips="${groupName}"] .rp-chip`).forEach((c) => {
+              c.setAttribute('aria-pressed', String(c === chip));
+            });
+            phoneToast(`${groupName} · ${chip.textContent.trim()}`, 'Setting applied.');
+          });
+        });
+      });
+
+      // Resolution Scaler Chips + Custom DPI
+      document.querySelectorAll('#rp-res-chips .rp-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          if (phone.dataset.adb === 'offline') {
+            phoneToast('Locked · ADB Offline', 'Connect Wireless Debugging in Engine tab first.');
+            return;
+          }
+          document.querySelectorAll('#rp-res-chips .rp-chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+          document.getElementById('rp-res-summary').textContent = `CURRENT: ${chip.dataset.res} (NATIVE 720×1600)`;
+          phoneToast(`Resolution · ${chip.textContent}`, 'Display updated.');
+        });
+      });
+      document.getElementById('rp-apply-dpi').addEventListener('click', () => {
+        if (phone.dataset.adb === 'offline') { phoneToast('Locked · ADB Offline', 'Connect Wireless ADB first.'); return; }
+        const val = parseInt(document.getElementById('rp-custom-dpi').value, 10);
+        if (!val || val < 195 || val > 435) {
+          phoneToast('Out of Safe Range', 'Keep DPI between 195 and 435.');
+          return;
+        }
+        document.getElementById('rp-res-summary').textContent = `CURRENT: 720×1600 · ${val} DPI (NATIVE 720×1600)`;
+        phoneToast(`Custom DPI · ${val}`, 'wm density applied.');
+      });
+      document.getElementById('rp-reset-dpi').addEventListener('click', () => {
+        if (phone.dataset.adb === 'offline') { phoneToast('Locked · ADB Offline', 'Connect Wireless ADB first.'); return; }
+        document.getElementById('rp-custom-dpi').value = '';
+        document.getElementById('rp-res-summary').textContent = 'CURRENT: 720×1600 · 300 DPI (NATIVE 720×1600)';
+        phoneToast('Default Display', 'wm size & density reset.');
+      });
+
+      // Tab 2: Live Apps Manager (Search, Filter, Stop, Boost, Restrict, Freeze/Enable, APK)
+      const simApps = [
+        { label: 'Roblox', pkg: 'com.roblox.client', sys: false, enabled: true },
+        { label: 'Discord', pkg: 'com.discord', sys: false, enabled: true },
+        { label: 'Spotify', pkg: 'com.spotify.music', sys: false, enabled: true },
+        { label: 'TikTok', pkg: 'com.zhiliaoapp.musically', sys: false, enabled: true },
+        { label: 'Instagram', pkg: 'com.instagram.android', sys: false, enabled: true },
+        { label: 'Device Care Daemon', pkg: 'com.samsung.android.lool', sys: true, enabled: true },
+        { label: 'Android System Intelligence', pkg: 'com.google.android.as', sys: true, enabled: false },
+        { label: 'Meta App Manager', pkg: 'com.facebook.appmanager', sys: true, enabled: false }
+      ];
+      let appFilter = 0;
+      const appListEl = document.getElementById('rp-app-list');
+      const appSearchEl = document.getElementById('rp-app-search');
+      const appCountEl = document.getElementById('rp-app-count');
+
+      function renderSimApps() {
+        const q = appSearchEl.value.trim().toLowerCase();
+        const adbReady = phone.dataset.adb === 'online';
+        const matched = simApps.filter((a) => {
+          if (appFilter === 0 && a.sys) return false;
+          if (appFilter === 1 && !a.sys) return false;
+          if (appFilter === 2 && a.enabled) return false;
+          if (q && !a.label.toLowerCase().includes(q) && !a.pkg.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        appCountEl.textContent = `${matched.length} APPS` + (adbReady ? '' : ' · CONNECT ADB IN ENGINE TAB TO UNLOCK FREEZE/BOOST');
+        appListEl.innerHTML = '';
+
+        matched.forEach((app) => {
+          const item = document.createElement('div');
+          item.className = 'rp-app-item';
+          const nm = document.createElement('div');
+          nm.className = 'rp-app-name' + (app.enabled ? '' : ' frozen');
+          nm.textContent = app.label + (app.enabled ? '' : ' · FROZEN');
+          const pk = document.createElement('div');
+          pk.className = 'rp-app-pkg';
+          pk.textContent = app.pkg;
+
+          const acts = document.createElement('div');
+          acts.className = 'rp-app-actions';
+
+          const mkBtn = (txt, primary, locked, fn) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'rp-pill-btn' + (primary ? ' primary' : '');
+            b.textContent = txt;
+            if (locked) b.style.opacity = '0.35';
+            b.addEventListener('click', () => {
+              if (locked) { phoneToast('Locked · ADB Offline', 'Connect Wireless ADB in Engine tab.'); return; }
+              fn();
+            });
+            return b;
+          };
+
+          acts.appendChild(mkBtn('STOP', false, false, () => phoneToast(`Stopped · ${app.label}`, adbReady ? 'Force-stopped.' : 'Background process killed.')));
+          acts.appendChild(mkBtn('BOOST', false, !adbReady, () => phoneToast(`Boosted · ${app.label}`, 'Compiled speed + Game Performance mode.')));
+          acts.appendChild(mkBtn('RESTRICT', false, !adbReady, () => phoneToast(`Restricted · ${app.label}`, 'Background wakeups blocked.')));
+          acts.appendChild(mkBtn(app.enabled ? 'FREEZE' : 'ENABLE', !app.enabled && adbReady, !adbReady, () => {
+            app.enabled = !app.enabled;
+            renderSimApps();
+            phoneToast(app.label, app.enabled ? 'App enabled.' : 'App frozen (--user 0).');
+          }));
+          acts.appendChild(mkBtn('APK', false, false, () => phoneToast('APK Backed Up', `Downloads/Retweaks/${app.label}.apk`)));
+
+          item.append(nm, pk, acts);
+          appListEl.appendChild(item);
+        });
+      }
+      appSearchEl.addEventListener('input', renderSimApps);
+      phone.querySelectorAll('[data-appfilter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appFilter = Number(btn.dataset.appfilter);
+          phone.querySelectorAll('[data-appfilter]').forEach((c) => c.setAttribute('aria-pressed', String(c === btn)));
+          renderSimApps();
+        });
+      });
+      renderSimApps();
+
+      // ADB Online / Offline Lock State & Simulated 6-Digit Pairing Notification
+      const simAdbToggle = document.getElementById('sim-adb-toggle');
+      const headsUpEl = document.getElementById('p-heads-up');
+
+      function setAdbOnlineState(online) {
+        phone.dataset.adb = online ? 'online' : 'offline';
+        simAdbToggle.setAttribute('aria-pressed', String(online));
+        simAdbToggle.textContent = online ? 'ADB: Connected' : 'ADB: Offline (Locked)';
+
+        const badge = document.getElementById('rp-res-badge');
+        badge.textContent = online ? 'ADB READY' : 'ADB LOCKED';
+        badge.classList.toggle('ready', online);
+
+        document.getElementById('rp-adb-title').textContent = online ? 'ADB Shell Connected' : 'ADB Shell Offline';
+        document.getElementById('rp-adb-sub').textContent = online
+          ? 'Authorized · 192.168.18.6:43827 (Auto-synced)'
+          : 'Pair Wireless Debugging once to unlock ADB tools';
+        document.getElementById('rp-scan-btn').textContent = online ? 'CHECK' : 'SCAN';
+        document.getElementById('rp-adb-setup').classList.toggle('show', !online);
+        document.getElementById('rp-perm-card').classList.toggle('show', !online);
+        renderSimApps();
+      }
+
+      simAdbToggle.addEventListener('click', () => {
+        const next = phone.dataset.adb !== 'online';
+        setAdbOnlineState(next);
+        phoneToast(next ? 'ADB Shell Connected' : 'ADB Disconnected', next ? 'All ADB tools unlocked.' : 'ADB-only sections greyed & locked.');
+      });
+
+      function openPairingDemo() {
+        selectPhoneTab(3);
+        setAdbOnlineState(false);
+        headsUpEl.classList.add('open');
+        phoneToast('Pairing Notification Sent!', 'Enter the 6-digit code in the top notification banner.');
+      }
+      document.getElementById('sim-pair-demo').addEventListener('click', openPairingDemo);
+      document.getElementById('rp-pair-btn').addEventListener('click', openPairingDemo);
+      document.getElementById('rp-perm-pair-btn').addEventListener('click', openPairingDemo);
+      document.getElementById('p-hu-close').addEventListener('click', () => headsUpEl.classList.remove('open'));
+
+      document.getElementById('p-hu-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = document.getElementById('p-hu-code').value.trim();
+        if (code.length < 6) {
+          phoneToast('6 Digits Required', 'Enter a 6-digit pairing code.');
+          return;
+        }
+        headsUpEl.classList.remove('open');
+        setAdbOnlineState(true);
+        const banner = document.getElementById('rp-task-banner');
+        const con = document.getElementById('rp-console');
+        const log = document.getElementById('rp-console-log');
+        banner.classList.add('show');
+        banner.style.color = 'var(--p-ok)';
+        banner.textContent = 'Done · Wireless Paired';
+        con.classList.add('show');
+        log.textContent = `✓ SPAKE2+ handshake verified with code ${code}\n✓ Paired & connected to 192.168.18.6:43827\n✓ WRITE_SECURE_SETTINGS unlocked automatically!`;
+        phoneToast('Wireless ADB Connected!', 'Connected to 192.168.18.6:43827 — all tools unlocked.');
+      });
+
+      document.getElementById('rp-scan-btn').addEventListener('click', () => {
+        document.getElementById('rp-adb-title').textContent = 'Scanning Wireless ADB...';
+        setTimeout(() => {
+          setAdbOnlineState(true);
+          phoneToast('Port Synced', 'Verified 192.168.18.6:43827 via local loopback + mDNS.');
+        }, 420);
+      });
+
+      // Engine Tab: ART Compiler Progress Runner & Shell Tasks
+      let activeArtMode = 'speed-profile -a';
+      let activeArtLabel = 'Balanced';
+      let shellBusy = false;
+      document.querySelectorAll('#rp-art-modes .rp-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('#rp-art-modes .rp-chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+          activeArtMode = chip.dataset.artmode;
+          activeArtLabel = chip.textContent.trim();
+        });
+      });
+
+      function runSimShellTask(title, cmd, lines, withProgress) {
+        if (phone.dataset.adb === 'offline') {
+          phoneToast('Locked · ADB Offline', 'Pair or connect Wireless ADB above first.');
+          return;
+        }
+        if (shellBusy) {
+          phoneToast('Task running', 'Watch live progress in Engine tab.');
+          return;
+        }
+        shellBusy = true;
+        const banner = document.getElementById('rp-task-banner');
+        const pWrap = document.getElementById('rp-prog-wrap');
+        const pFill = document.getElementById('rp-prog-fill');
+        const pPct = document.getElementById('rp-prog-pct');
+        const con = document.getElementById('rp-console');
+        const log = document.getElementById('rp-console-log');
+
+        banner.classList.add('show');
+        banner.style.color = 'var(--p-info)';
+        con.classList.add('show');
+        log.textContent = `$ ${cmd}\n`;
+
+        if (!withProgress) {
+          pWrap.classList.remove('show');
+          banner.textContent = `Running · ${title}...`;
+          setTimeout(() => {
+            log.textContent += lines.join('\n');
+            banner.style.color = 'var(--p-ok)';
+            banner.textContent = `Done · ${title}`;
+            shellBusy = false;
+            phoneToast(`${title} Complete`, 'Command finished cleanly.');
+          }, 480);
+          return;
+        }
+
+        pWrap.classList.add('show');
+        let step = 0;
+        const tick = setInterval(() => {
+          step++;
+          const pct = Math.min(100, Math.round((step / lines.length) * 100));
+          pFill.style.width = `${pct}%`;
+          pPct.textContent = `${pct}%`;
+          banner.textContent = `Running · ${title} (${pct}%)`;
+          log.textContent += lines[step - 1] + '\n';
+          log.scrollTop = log.scrollHeight;
+          if (step >= lines.length) {
+            clearInterval(tick);
+            pWrap.classList.remove('show');
+            banner.style.color = 'var(--p-ok)';
+            banner.textContent = `Done · ${title}`;
+            shellBusy = false;
+            phoneToast(`${title} Finished`, 'All packages optimized.');
+          }
+        }, 280);
+      }
+
+      document.getElementById('rp-run-art').addEventListener('click', () => {
+        runSimShellTask(
+          `ART (${activeArtLabel})`,
+          `cmd package compile -m ${activeArtMode}`,
+          [
+            '[1/6] com.android.systemui: Success',
+            '[2/6] com.sec.android.app.launcher: Success',
+            '[3/6] com.roblox.client: Success',
+            '[4/6] com.discord: Success',
+            '[5/6] com.instagram.android: Success',
+            `[6/6] dev.revy.retweaks: Success (${activeArtMode})`
+          ],
+          true
+        );
+      });
+
+      phone.querySelectorAll('[data-shell-task]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          runSimShellTask(btn.dataset.shellTask, btn.dataset.shellCmd, btn.dataset.shellOut.split('\n'), false);
+        });
+      });
+
+      document.getElementById('rp-run-cmd').addEventListener('click', () => {
+        const cmd = document.getElementById('rp-custom-cmd').value.trim();
+        if (!cmd) return;
+        const reply = cmd.includes('version.release') ? '16' : (cmd.includes('uname') ? 'Linux localhost 6.6.30-android15-8-arm64' : `Executed: ${cmd}\nExit code 0`);
+        runSimShellTask('Shell Command', cmd, [reply], false);
+      });
+
+      document.getElementById('rp-copy-log').addEventListener('click', async () => {
+        const txt = document.getElementById('rp-console-log').textContent;
+        try { await navigator.clipboard.writeText(txt); } catch (_) {}
+        phoneToast('Copied', 'Shell output copied to clipboard.');
+      });
+
+      // Live 1s Telemetry Micro-Ticker inside Phone
+      setInterval(() => {
+        const temp = (33.5 + Math.sin(Date.now() / 4000) * 0.4).toFixed(1);
+        const volt = (4.11 + Math.cos(Date.now() / 6000) * 0.02).toFixed(2);
+        const tEl = document.getElementById('tele-temp');
+        const bEl = document.getElementById('tele-bat-sub');
+        if (tEl) tEl.textContent = `${temp}°C`;
+        if (bEl) bEl.textContent = `Discharging · ${volt}V`;
+      }, 1500);
+
+      /* =====================================================================
+         8. TWINKLING STIPPLE SPARK CANVASES (Hero + Phone Hero + Popup Backdrop)
+         ===================================================================== */
+      function attachStippleSpark(canvasId, stepPx, isPhone) {
+        const cv = document.getElementById(canvasId);
+        if (!cv || !cv.getContext) return null;
+        const ctx = cv.getContext('2d');
+        let w = 0, h = 0;
+        const resize = () => {
+          const r = cv.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = r.width; h = r.height;
+          cv.width = Math.round(w * dpr);
+          cv.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resize();
+        window.addEventListener('resize', resize);
+        return (t) => {
+          if (w <= 0 || h <= 0) resize();
+          if (w <= 0 || h <= 0) return;
+          ctx.clearRect(0, 0, w, h);
+          const dark = isPhone ? (phone.dataset.ptheme === 'dark') : isWebDark();
+          const rgb = dark ? '243,241,236' : '12,12,13';
+          const cx = w * 0.50;
+          const cy = h * 0.52;
+          const maxR = Math.min(w, h) * 0.52;
+          const phase = t * 0.0028;
+
+          for (let y = 6; y < h - 6; y += stepPx) {
+            for (let x = 8; x < w - 8; x += stepPx) {
+              const dist = Math.hypot(x - cx, y - cy);
+              if (dist > maxR) continue;
+              const fall = 1 - dist / maxR;
+              const twinkle = 0.5 + 0.5 * Math.sin(dist * 0.11 - phase + x * 0.05 + y * 0.03);
+              const alpha = fall * fall * (0.14 + 0.62 * twinkle);
+              if (alpha < 0.025) continue;
+              ctx.fillStyle = `rgba(${rgb},${alpha.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(x, y, 0.7 + fall * 0.95, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        };
+      }
+
+      const sparks = [
+        attachStippleSpark('hero-spark-canvas', 9, false),
+        attachStippleSpark('phone-spark-canvas', 8, true),
+        attachStippleSpark('popup-spark-canvas', 9, true)
+      ].filter(Boolean);
+
+      if (sparks.length) {
+        const loop = (t) => {
+          sparks.forEach((fn) => fn(t));
+          if (!reducedMotion) requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Retweaks</string>
+    <string name="by_revy">by Revy</string>
+    <string name="tile_saver">Battery Saver</string>
+    <string name="tile_perf">Performance Mode</string>
+    <string name="tile_eco">Extreme Saver</string>
+    <string name="tile_sync">Disable Auto Sync</string>
+    <string name="tile_tweaks">Tweaks</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="desc_saver">Limits background activity and performance</string>
+    <string name="desc_perf">Saver off, scans off, 0.5x animations</string>
+    <string name="desc_eco">Saver on, auto sync off, scans off</string>
+    <string name="desc_sync">Stop background account sync</string>
+    <string name="need_permission">Permission needed. Run once over ADB:\nadb shell pm grant dev.revy.retweaks android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="no_permission_toast">Permission not granted yet</string>
+</resources>

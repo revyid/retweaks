@@ -1,0 +1,6 @@
+# signing material and build outputs never go in the repo
+*.jks
+*.keystore
+*.apk
+*.idsig
+web/Retweaks.apk
