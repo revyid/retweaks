@@ -14,4 +14,4 @@ Landing page: [`web/index.html`](web/index.html)
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Third-party components (Shizuku, HiddenApiBypass, fonts) are listed in [NOTICE](NOTICE).

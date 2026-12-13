@@ -1,0 +1,26 @@
+Retweaks
+Copyright (c) 2026 REVYID, licensed under the MIT License (see LICENSE).
+
+This project includes or links against third-party components that keep their
+own licenses:
+
+1. Shizuku (RikkaApps) - Apache License 2.0
+   https://github.com/RikkaApps/Shizuku
+   - lib/arm64-v8a/libadb.so (native SPAKE2+ pairing library)
+   - src/moe/shizuku/manager/adb/PairingContext.java (JNI binding for libadb.so)
+   Wireless Debugging pairing is derived from the Shizuku manager's adb pairing
+   implementation, which in turn follows the Android Open Source Project
+   (Apache License 2.0) and uses BoringSSL for SPAKE2.
+
+2. HiddenApiBypass (LSPosed) - Apache License 2.0
+   https://github.com/LSPosed/AndroidHiddenApiBypass
+   Compiled into the release APK (not vendored in this repository). Used to call
+   Conscrypt.exportKeyingMaterial on Android 14 to 16.
+
+3. Instrument Serif and Inter Tight - SIL Open Font License 1.1
+   https://fonts.google.com/specimen/Instrument+Serif
+   https://fonts.google.com/specimen/Inter+Tight
+   - assets/fonts/*.ttf
+
+Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0
+SIL OFL 1.1 text: https://openfontlicense.org/open-font-license-official-text/
