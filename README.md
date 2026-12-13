@@ -4,7 +4,7 @@ Native Android system tuner and standalone Wireless ADB client (Android 10 to 16
 Pure Java views and Canvas, no WebView. Crafted by Revy.
 
 **Download:** [latest release](https://github.com/revyid/retweaks/releases/latest)
-(`Retweaks.apk`).
+(`Retweaks-v1.0-arm64-v8a.apk`).
 
 - 5 Quick Settings tiles and a floating popup sheet
 - On-device Wireless Debugging pairing (SPAKE2+, 6-digit code from a notification)
